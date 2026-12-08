@@ -99,7 +99,7 @@ html.emb [onclick="logout()"]{display:none!important}
 <div class="c sc"><div class="r" style="align-items:center"><h2 style="flex:1">Current stock</h2><div><input id="sf2" placeholder="Filter" oninput="renderStock()"></div></div><table class="tb"><thead><tr><th>Product</th><th>In stock</th></tr></thead><tbody id="sb"></tbody></table></div></div></div>
 
 <div class="pg" id="p-party"><div class="g"><div>
-<div class="c"><h2>Wholesale bill</h2><label>Party</label><input id="pp" list="ptl"><datalist id="ptl"></datalist><label>Date</label><input id="pd" type="date">
+<div class="c"><h2>Wholesale bill</h2><label>Party</label><input id="pp" list="ptl" onchange="loadPRates()"><datalist id="ptl"></datalist><div id="prh" class="mu" style="font-size:12px"></div><label>Date</label><input id="pd" type="date">
 <div id="pits" style="margin-top:8px"></div><button class="b s" onclick="addRow('pits',0)">+ Add item</button>
 <div class="r"><div><label>Paid now (cash)</label><input id="pa" type="number" inputmode="numeric"></div><div><label>Bill total</label><input id="ps1" readonly value="0"></div></div>
 <button class="b" onclick="pBill()">Save wholesale bill</button><p class="mu">The bill waits for approval. On approval, stock goes out and the amount goes to the party khata.</p><div id="pr" style="margin-top:8px;font-size:14px"></div></div>
@@ -160,8 +160,8 @@ function autoDv(){if(!dvMan)setDv(/lahore/i.test($('ci').value)?'RIDER':'POSTEX'
 function resetItems(){$('its').innerHTML='';for(let i=0;i<3;i++)addRow('its',1);calc()}
 function addRow(box,auto){const r=document.createElement('div');r.className='it';const f=box==='its'?calc:box==='pits'?calcP:()=>{};const ln=box==='its'||box==='pits'?'pl':'spl';
  r.innerHTML='<input list="'+ln+'" placeholder="Product"><input type="number" inputmode="decimal" value="1"><input type="number" inputmode="numeric" placeholder="Price"><span class="am">0</span><button class="x" title="Remove">&times;</button><label class="sh"><input type="checkbox"> Shop item (not in stock)</label>';
- const a=r.children;a[0].onchange=()=>{const p=pr[a[0].value.trim().toUpperCase()];if(auto&&p!==undefined&&p!=='')a[2].value=p;f()};
- a[1].oninput=a[2].oninput=f;a[4].onclick=()=>{r.remove();f()};$(box).appendChild(r)}
+ const a=r.children;a[0].onchange=()=>{const k=a[0].value.trim().toUpperCase(),p=pr[k];if(auto&&p!==undefined&&p!=='')a[2].value=p;if(box==='pits')fillPRate(r,1);f()};
+ a[1].oninput=f;a[2].oninput=()=>{if(box==='pits')r.dataset.man=a[2].value?1:'';f()};a[4].onclick=()=>{r.remove();f()};$(box).appendChild(r)}
 function rows(box){return [...$(box||'its').children].map(r=>{const a=r.children;return{p:a[0].value.trim().toUpperCase(),q:+a[1].value,r:+a[2].value,ns:r.querySelector('input[type=checkbox]').checked,el:a[3]}})}
 function calcBox(box){let t=0;rows(box).forEach(i=>{const v=i.p&&i.q>0?i.q*i.r:0;i.el.textContent=v;t+=v});return t}
 function calc(){const t=calcBox('its'),dc=+$('dc').value||0,av=+$('av').value||0;$('s1').textContent=t;$('s3').textContent=dc;$('s4').textContent=av;$('s2').textContent=t+dc-av}
@@ -206,9 +206,19 @@ async function vBill(){try{const r=await api('vendorBill',{vendor:$('bv').value,
  alert('Bill saved ('+money(r.total)+'). Vendor payable now: '+money(r.bal));['bv','bno','bam','bn2'].forEach(k=>$(k).value='');loadBals('vendor')}catch(e){alert(e.message)}}
 async function delVBill(id,v){if(!confirm('Delete bill '+id+' of '+v+'?'))return;try{await api('delVendorBill',{vendor:v,billNo:id});loadBals('vendor');openLedger('vendor',v)}catch(e){alert(e.message)}}
 async function pBill(){const it=rows('pits').filter(i=>i.p&&i.q>0);if(!$('pp').value||!it.length){alert('Select a party and add at least one item.');return}
- try{const r=await api('partyBill',{party:$('pp').value,date:$('pd').value,paid:$('pa').value,items:it.map(i=>({p:i.p,q:i.q,r:i.r,ns:i.ns}))});
+ try{const r=await api('partyBill',{party:$('pp').value,date:$('pd').value,paid:$('pa').value,items:it.map(i=>({p:i.p,q:i.q,r:i.r,ns:i.ns}))});savePRates($('pp').value,it);
   $('pr').innerHTML='<span class="ok">&#10003; Bill '+r.id+' saved. Waiting for approval.</span><br>Bill: '+money(r.total)+' | Paid: '+money(r.paid)+'<br><span class="mu">Stock and khata change only after you approve it (Parties page, top right).</span>'+(r.warn.length?'<div class="lw">Low stock: '+r.warn.map(esc).join('; ')+'</div>':'');
-  $('pp').value='';$('pa').value='';$('pits').innerHTML='';addRow('pits',0);addRow('pits',0);calcP();loadPend()}catch(e){alert(e.message)}}
+  $('pp').value='';$('pa').value='';prate={};prParty='';$('prh').textContent='';$('pits').innerHTML='';addRow('pits',0);addRow('pits',0);calcP();loadPend()}catch(e){alert(e.message)}}
+/* Party-wise wholesale rates: last rate used for each product, per party. Server (partyRates) when available, plus this device's memory. */
+let prate={},prParty='';const prKey=n=>'rb_prate_'+String(n||'').trim().toUpperCase();
+function lsRates(n){try{return JSON.parse(localStorage.getItem(prKey(n))||'{}')}catch(e){return{}}}
+function savePRates(n,it){const m=lsRates(n);it.forEach(i=>{if(i.p&&i.r>0)m[i.p]=i.r});try{localStorage.setItem(prKey(n),JSON.stringify(m))}catch(e){}}
+async function loadPRates(){const n=$('pp').value.trim();prParty=n;prate={};$('prh').textContent='';if(!n)return;prate=lsRates(n);applyPRates();
+ try{const r=await api('partyRates',{party:n});if(prParty!==n)return;if(r&&r.rates){prate=Object.assign(lsRates(n),r.rates);try{localStorage.setItem(prKey(n),JSON.stringify(prate))}catch(e){}}}catch(e){}
+ if(prParty===n)applyPRates()}
+function fillPRate(r,force){const a=r.children,k=a[0].value.trim().toUpperCase(),v=prate[k];if(r.dataset.man&&!force)return;
+ if(v!==undefined&&v!==''){a[2].value=v;r.dataset.man=''}else if(force&&!r.dataset.man)a[2].value=''}
+function applyPRates(){[...$('pits').children].forEach(r=>fillPRate(r,0));calcP();const c=Object.keys(prate).length;$('prh').textContent=c?'Is party ke '+c+' products ka pichla rate yaad hai. Rate khud lag jayega, badal bhi sakte hain.':''}
 let pend=[];async function loadPend(){try{pend=(await api('pendingBills')).rows;renderPend()}catch(e){console.log(e.message)}}
 function renderPend(){const b=$('pbq');b.hidden=!pend.length;$('n-party')&&($('n-party').textContent='Parties'+(pend.length?' ('+pend.length+')':''));
  b.innerHTML='<h2>Invoices waiting for approval ('+pend.length+')</h2>'+pend.map(x=>'<div style="border-top:1px solid var(--bd);padding:10px 0"><div class="r" style="align-items:center"><div><b>'+esc(x.id)+'</b> &middot; '+esc(x.party)+'<br><span class="mu">'+esc(x.date)+' &middot; '+x.items.length+' item'+(x.items.length>1?'s':'')+' &middot; Paid '+money(x.paid)+'</span></div><div style="flex:none;text-align:right"><b>'+money(x.total)+'</b></div></div>'+
