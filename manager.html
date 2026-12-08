@@ -102,10 +102,10 @@ html.emb [onclick="logout()"]{display:none!important}
 <div class="c"><h2>Wholesale bill</h2><label>Party</label><input id="pp" list="ptl"><datalist id="ptl"></datalist><label>Date</label><input id="pd" type="date">
 <div id="pits" style="margin-top:8px"></div><button class="b s" onclick="addRow('pits',0)">+ Add item</button>
 <div class="r"><div><label>Paid now (cash)</label><input id="pa" type="number" inputmode="numeric"></div><div><label>Bill total</label><input id="ps1" readonly value="0"></div></div>
-<button class="b" onclick="pBill()">Save wholesale bill</button><div id="pr" style="margin-top:8px;font-size:14px"></div></div>
+<button class="b" onclick="pBill()">Save wholesale bill</button><p class="mu">The bill waits for approval. On approval, stock goes out and the amount goes to the party khata.</p><div id="pr" style="margin-top:8px;font-size:14px"></div></div>
 <div class="c"><h2>New party</h2><label>Name</label><input id="pn"><div class="r"><div><label>Opening balance</label><input id="po" type="number" inputmode="numeric"></div><div><label>Phone</label><input id="pph"></div></div>
 <button class="b s" onclick="addNamed('addParty','pn','po','pph')">Create party</button></div></div>
-<div><div class="c sc"><div class="r" style="align-items:center"><h2 style="flex:1">Party balances (they owe us)</h2><div><input id="pf" placeholder="Filter" oninput="renderBals('party')"></div></div><table class="tb"><thead><tr><th>Party</th><th>Balance</th></tr></thead><tbody id="pb"></tbody></table></div>
+<div><div class="c sc" id="pbq" hidden></div><div class="c sc"><div class="r" style="align-items:center"><h2 style="flex:1">Party balances (they owe us)</h2><div><input id="pf" placeholder="Filter" oninput="renderBals('party')"></div></div><table class="tb"><thead><tr><th>Party</th><th>Balance</th></tr></thead><tbody id="pb"></tbody></table></div>
 <div class="c sc" id="lgr-party" hidden></div></div></div></div>
 <div class="pg" id="p-vendor"><div class="g"><div>
 <div class="c"><h2>Vendor bill (credit)</h2><label>Vendor</label><input id="bv" list="vtl"><div class="r"><div><label>Bill no (optional)</label><input id="bno"></div><div><label>Date</label><input id="bd" type="date"></div></div>
@@ -134,7 +134,7 @@ html.emb [onclick="logout()"]{display:none!important}
 <div class="pg" id="p-rep"><div class="c" style="max-width:520px"><h2>Excel download</h2><div class="r"><div><label>From</label><input id="f" type="date"></div><div><label>To</label><input id="e" type="date"></div></div>
 <button class="b" id="dl" onclick="dl()">Download Excel</button><p class="mu">Sheet1 (with TOTAL QTY, status, tracking) and All Orders Data (with TOTAL UNITS; a deal counts as the sum of its products).</p></div></div>
 </main></div>
-<script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script>
+<script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script><script src="slips.js"></script>
 <script>
 let pin='',pr={},dv='POSTEX',dvMan=0,ords=[];const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -149,11 +149,11 @@ async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';
  try{const s=await api('state');try{sessionStorage.setItem('pin',pin)}catch(e){}init(s)}catch(e){$('le').textContent=e.message}}
 function logout(){try{sessionStorage.removeItem('pin')}catch(e){}location.reload()}
 function nav(p){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});
- if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct()}if(p==='stock')loadStock();if(p==='party')loadBals('party');if(p==='vendor')loadBals('vendor');if(p==='cash')loadCash();if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
+ if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash')loadCash();if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;$('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')">'+x[1]+'</button>').join('');
  $('pl').innerHTML=s.products.map(p=>{pr[p.n.toUpperCase()]=p.p;return '<option value="'+esc(p.n)+'">'}).join('');
  $('d').value=s.today;$('f').value=s.today.slice(0,8)+'01';$('e').value=s.today;$('no').value=s.next;$('tk').value=s.taker;$('dc').value=s.dc;
- ['d','pd','vd','bd','bnd','bid','brd','bbd','cxd','ed','sd','rpd'].forEach(k=>$(k).value=s.today);kpi(s.kpi);setDv('POSTEX');resetItems();setRk('ONLINE');addRow('pits',0);addRow('pits',0);for(let i=0;i<3;i++)addRow('bits',0);loadStock();loadBals('party');loadBals('vendor');nav('bill')}
+ ['d','pd','vd','bd','bnd','bid','brd','bbd','cxd','ed','sd','rpd'].forEach(k=>$(k).value=s.today);kpi(s.kpi);setDv('POSTEX');resetItems();setRk('ONLINE');addRow('pits',0);addRow('pits',0);for(let i=0;i<3;i++)addRow('bits',0);loadStock();loadBals('party');loadBals('vendor');loadPend();nav('bill')}
 function kpi(k){$('k1').textContent=k.today;$('k2').textContent=k.cod;$('k3').textContent=k.open}
 function setDv(v,man){dv=v;if(man)dvMan=1;['POSTEX','RIDER'].forEach(x=>$('dv-'+x).classList.toggle('on',x===v))}
 function autoDv(){if(!dvMan)setDv(/lahore/i.test($('ci').value)?'RIDER':'POSTEX')}
@@ -199,7 +199,7 @@ async function loadBals(t){try{bals[t]=(await api(t==='party'?'parties':'vendors
 function renderBals(t){const id=t==='party'?'pf':'vf',f=$(id).value.toLowerCase();$(t==='party'?'pb':'vb').innerHTML=bals[t].filter(x=>x.n.toLowerCase().includes(f)).map(x=>'<tr style="cursor:pointer" data-n="'+esc(x.n)+'" onclick="openLedger(\''+t+'\',this.dataset.n)"><td>'+esc(x.n)+'</td><td><b class="'+(x.bal>0?(t==='party'?'bd':'wn'):'ok')+'">'+money(x.bal)+'</b></td>'+'</tr>').join('')||'<tr><td class="mu">None yet.</td></tr>'}
 async function openLedger(t,n){try{const r=await api('ledger',{t,name:n});const b=$('lgr-'+t);b.hidden=false;
  b.innerHTML='<h2>'+esc(n)+' &mdash; '+(t==='party'?'balance receivable':'payable')+': '+money(r.bal)+'</h2><table class="tb"><thead><tr><th>Date</th><th>Detail</th><th>'+(t==='party'?'Debit':'Paid')+'</th><th>'+(t==='party'?'Credit':'Purchase')+'</th><th>Balance</th></tr></thead><tbody>'+
- r.rows.map(x=>'<tr><td>'+esc(x.d)+'</td><td>'+esc(x.t)+(x.id?' <button class="b s sm" data-id="'+esc(x.id)+'" data-v="'+esc(n)+'" onclick="'+(t==='party'?'cancelBill(this.dataset.id)">Cancel':'delVBill(this.dataset.id,this.dataset.v)">Delete')+'</button>':'')+'</td><td>'+(t==='party'?money(x.dr):money(x.dr))+'</td><td>'+money(x.cr)+'</td><td><b>'+money(x.bal)+'</b></td></tr>').join('')+'</tbody></table>';
+ r.rows.map(x=>'<tr><td>'+esc(x.d)+'</td><td>'+esc(x.t)+(x.id&&t==='party'?' <button class="b s sm" data-id="'+esc(x.id)+'" onclick="billJpg(this.dataset.id)">JPG</button>':'')+(x.id?' <button class="b s sm" data-id="'+esc(x.id)+'" data-v="'+esc(n)+'" onclick="'+(t==='party'?'cancelBill(this.dataset.id)">Cancel':'delVBill(this.dataset.id,this.dataset.v)">Delete')+'</button>':'')+'</td><td>'+(t==='party'?money(x.dr):money(x.dr))+'</td><td>'+money(x.cr)+'</td><td><b>'+money(x.bal)+'</b></td></tr>').join('')+'</tbody></table>';
  b.scrollIntoView({behavior:'smooth'})}catch(e){alert(e.message)}}
 async function cancelBill(id){if(!confirm('Cancel bill '+id+'? Stock will be returned.'))return;try{await api('cancelBill',{id});loadBals('party');$('lgr-party').hidden=true}catch(e){alert(e.message)}}
 async function vBill(){try{const r=await api('vendorBill',{vendor:$('bv').value,billNo:$('bno').value,date:$('bd').value,amount:$('bam').value,note:$('bn2').value});
@@ -207,12 +207,21 @@ async function vBill(){try{const r=await api('vendorBill',{vendor:$('bv').value,
 async function delVBill(id,v){if(!confirm('Delete bill '+id+' of '+v+'?'))return;try{await api('delVendorBill',{vendor:v,billNo:id});loadBals('vendor');openLedger('vendor',v)}catch(e){alert(e.message)}}
 async function pBill(){const it=rows('pits').filter(i=>i.p&&i.q>0);if(!$('pp').value||!it.length){alert('Select a party and add at least one item.');return}
  try{const r=await api('partyBill',{party:$('pp').value,date:$('pd').value,paid:$('pa').value,items:it.map(i=>({p:i.p,q:i.q,r:i.r,ns:i.ns}))});
-  $('pr').innerHTML='<span class="ok">&#10003; Bill '+r.id+' saved</span><br>Previous balance: '+money(r.prev)+' | Bill: '+money(r.total)+' | Paid: '+money(r.paid)+'<br><b>New balance: '+money(r.bal)+'</b>'+(r.warn.length?'<div class="lw">Low stock: '+r.warn.map(esc).join('; ')+'</div>':'');
-  $('pp').value='';$('pa').value='';$('pits').innerHTML='';addRow('pits',0);addRow('pits',0);calcP();loadBals('party')}catch(e){alert(e.message)}}
+  $('pr').innerHTML='<span class="ok">&#10003; Bill '+r.id+' saved. Waiting for approval.</span><br>Bill: '+money(r.total)+' | Paid: '+money(r.paid)+'<br><span class="mu">Stock and khata change only after you approve it (Parties page, top right).</span>'+(r.warn.length?'<div class="lw">Low stock: '+r.warn.map(esc).join('; ')+'</div>':'');
+  $('pp').value='';$('pa').value='';$('pits').innerHTML='';addRow('pits',0);addRow('pits',0);calcP();loadPend()}catch(e){alert(e.message)}}
+let pend=[];async function loadPend(){try{pend=(await api('pendingBills')).rows;renderPend()}catch(e){console.log(e.message)}}
+function renderPend(){const b=$('pbq');b.hidden=!pend.length;$('n-party')&&($('n-party').textContent='Parties'+(pend.length?' ('+pend.length+')':''));
+ b.innerHTML='<h2>Invoices waiting for approval ('+pend.length+')</h2>'+pend.map(x=>'<div style="border-top:1px solid var(--bd);padding:10px 0"><div class="r" style="align-items:center"><div><b>'+esc(x.id)+'</b> &middot; '+esc(x.party)+'<br><span class="mu">'+esc(x.date)+' &middot; '+x.items.length+' item'+(x.items.length>1?'s':'')+' &middot; Paid '+money(x.paid)+'</span></div><div style="flex:none;text-align:right"><b>'+money(x.total)+'</b></div></div>'+
+ '<div class="mu" style="margin-top:4px">'+x.items.map(i=>esc(i.p)+' &times; '+i.q).join(', ')+'</div>'+
+ '<div class="r"><button class="b" data-id="'+esc(x.id)+'" onclick="billAct(this.dataset.id,1)">Approve</button><button class="b s" data-id="'+esc(x.id)+'" onclick="billAct(this.dataset.id,0)">Reject</button><button class="b s" data-id="'+esc(x.id)+'" onclick="billJpg(this.dataset.id)">View</button></div></div>').join('')}
+async function billAct(id,ok){if(!confirm((ok?'Approve ':'Reject ')+id+'?'+(ok?' Stock will be deducted and the amount added to the party khata.':' Nothing will change in stock or khata.')))return;
+ try{const r=await api(ok?'approveBill':'rejectBill',{id});await loadPend();loadBals('party');if(ok){if(r.warn&&r.warn.length)alert('Approved. Low stock: '+r.warn.join('; '));RB.invoice(r)}}catch(e){alert(e.message)}}
+async function billJpg(id){try{RB.invoice(await api('billGet',{id}))}catch(e){alert(e.message)}}
 async function addNamed(a,n,o,p){try{await api(a,{name:$(n).value,opening:$(o).value,phone:$(p).value});[n,o,p].forEach(k=>$(k).value='');loadBals(a==='addParty'?'party':'vendor')}catch(e){alert(e.message)}}
-async function vPay(){try{const r=await api('vendorPay',{vendor:$('vv').value,amount:$('va').value,date:$('vd').value,note:$('vn').value});alert('Saved. Vendor payable now: '+money(r.after));['vv','va','vn'].forEach(k=>$(k).value='');loadBals('vendor')}catch(e){alert(e.message)}}
+async function vPay(){try{const amt=$('va').value,note=$('vn').value,r=await api('vendorPay',{vendor:$('vv').value,amount:amt,date:$('vd').value,note:note});RB.slip({kind:'v',id:r.id,date:r.date||$('vd').value,party:r.name||$('vv').value,amount:amt,after:r.after,note:note});['vv','va','vn'].forEach(k=>$(k).value='');loadBals('vendor')}catch(e){alert(e.message)}}
 function setRk(k){rk=k;['ONLINE','PARTY'].forEach(x=>$('rk-'+x).classList.toggle('on',x===k));$('cxl').textContent=k==='ONLINE'?'Source (PostEx / courier)':'Party';$('cxn').setAttribute('list',k==='PARTY'?'ptl':'');$('cxn').value=k==='ONLINE'?'PostEx':''}
-async function recv(){try{const r=await api('receive',{kind:rk,name:$('cxn').value,amount:$('cxa').value,date:$('cxd').value,note:$('cxt').value});
+async function recv(){try{const amt=$('cxa').value,note=$('cxt').value,r=await api('receive',{kind:rk,name:$('cxn').value,amount:amt,date:$('cxd').value,note:note});
+ RB.slip({id:r.id,date:r.date||$('cxd').value,party:r.name||$('cxn').value,amount:amt,after:r.after,note:note,direct:rk==='ONLINE'?'Online weekly payment':''});
  $('cxm').innerHTML='<span class="ok">&#10003; Saved ('+r.id+')</span>'+(rk==='PARTY'?' Party balance now: '+money(r.after):'');$('cxa').value='';$('cxt').value='';loadCash();if(rk==='PARTY')loadBals('party')}catch(e){alert(e.message)}}
 const cl=o=>Object.keys(o).map(k=>'<div class="cl"><span>'+esc(k)+'</span><b>'+money(o[k])+'</b></div>').join('')||'<div class="mu">Nothing yet</div>';
 async function loadCash(){try{const c=await api('cash');$('c1').textContent=money(c.inHand);$('c2').textContent=money(c.today.i)+' / '+money(c.today.o);$('c3').textContent=money(c.month.i);$('c4').textContent=money(c.month.o);$('oc').value=c.open;$('ocd').value=c.start||'';
