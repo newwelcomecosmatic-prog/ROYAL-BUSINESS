@@ -173,7 +173,6 @@ function doPost(e) {
       sync: () => syncPostEx_(), stock: () => stock_(), stockIn: () => stockIn_(b), addProduct: () => addProduct_(b), export: () => exportXlsx_(b.from, b.to),
       parties: () => ({ rows: partyBals_() }), addParty: () => addNamed_(PT, b), partyBill: () => partyBill_(b), cancelBill: () => cancelBill_(b.id), receive: () => receive_(b), ledger: () => ledger_(b),
       vendors: () => ({ rows: vendorBals_() }), addVendor: () => addNamed_(VD, b), vendorBill: () => vendorBill_(b), batches: () => batches_(), batchNew: () => batchNew_(b), batchIssue: () => batchIssue_(b), batchReceive: () => batchReceive_(b), batchBill: () => batchBill_(b), batchDetail: () => batchDetail_(b.id), delVendorBill: () => delVendorBill_(b), vendorPay: () => vendorPay_(b), expense: () => expense_(b), delExpense: () => delExpense_(b.id), cash: () => cash_(), setCash: () => { const p = PropertiesService.getScriptProperties(); p.setProperty('OPENING_CASH', String(+b.amount || 0)); p.setProperty('CASH_START', /^\d{4}-\d{2}-\d{2}$/.test(b.from || '') ? b.from : ''); return { ok: 1 }; } };
-    Object.assign(A, { pendingBills: () => pendingBills_(), approveBill: () => approveBill_(b.id), rejectBill: () => rejectBill_(b.id), billGet: () => billGet_(b.id) });   // invoice approval + JPG
     if (!A[b.a]) throw new Error('Unknown action');
     return out_(A[b.a]());
   } catch (err) { return out_({ error: err.message }); }
@@ -282,13 +281,11 @@ function plan_(items) {   // stock movements + low-stock warnings for a list of 
   Object.keys(need).forEach(p => { if ((st[p] || 0) < need[p]) warn.push(p + ': stock ' + (st[p] || 0) + ', needed ' + need[p]); });
   return { mv: mv, warn: warn };
 }
-// Wholesale bills wait as PENDING until the manager approves them. Only approved (ACTIVE) bills count in khata, stock and cash.
-const live_ = s => s !== 'CANCELLED' && s !== 'PENDING' && s !== 'REJECTED';
 function sortEv_(ev, f) { ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.k < b.k ? -1 : 1); let bal = 0; ev.forEach(e => { bal += f(e); e.bal = bal; }); return ev; }
 function pLedger_(name) {   // party owes us: bills (debit) - paid / payments (credit)
   const ev = [];
   rows_(PT, 4).forEach(x => { if (eq_(x[0], name) && +x[1]) ev.push({ d: '', t: 'Opening balance', dr: +x[1], cr: 0, k: '0' }); });
-  rows_(BL, 8).forEach(x => { if (eq_(x[2], name) && live_(x[5])) ev.push({ d: fd(x[1]), t: 'Bill ' + x[0], dr: +x[3] || 0, cr: +x[4] || 0, id: x[0], k: 'A' + x[0] }); });
+  rows_(BL, 8).forEach(x => { if (eq_(x[2], name) && x[5] !== 'CANCELLED') ev.push({ d: fd(x[1]), t: 'Bill ' + x[0], dr: +x[3] || 0, cr: +x[4] || 0, id: x[0], k: 'A' + x[0] }); });
   rows_(PY, 8).forEach(x => { if (x[6] === 'PARTY' && eq_(x[1], name)) ev.push({ d: fd(x[0]), t: 'Payment received ' + (x[3] || '') + (x[7] ? ' - ' + x[7] : ''), dr: 0, cr: +x[2] || 0, k: 'Z' + x[3] }); });
   return sortEv_(ev, e => e.dr - e.cr);
 }
@@ -311,7 +308,7 @@ const lastBal_ = l => l.length ? l[l.length - 1].bal : 0;
 function partyBals_() {
   const b = {}, nm = {};
   rows_(PT, 4).forEach(x => { if (x[0]) { nm[norm_(x[0])] = String(x[0]).trim(); b[norm_(x[0])] = +x[1] || 0; } });
-  rows_(BL, 8).forEach(x => { const k = norm_(x[2]); if (k in b && live_(x[5])) b[k] += (+x[3] || 0) - (+x[4] || 0); });
+  rows_(BL, 8).forEach(x => { const k = norm_(x[2]); if (k in b && x[5] !== 'CANCELLED') b[k] += (+x[3] || 0) - (+x[4] || 0); });
   rows_(PY, 8).forEach(x => { const k = norm_(x[1]); if (x[6] === 'PARTY' && k in b) b[k] -= +x[2] || 0; });
   return Object.keys(b).map(k => ({ n: nm[k], bal: b[k] })).sort((x, y) => x.n < y.n ? -1 : 1);
 }
@@ -340,10 +337,11 @@ function partyBill_(b) {
   const items = (b.items || []).map(i => ({ p: norm_(i.p), q: +i.q, r: +i.r, ns: !!i.ns })).filter(i => i.p && i.q > 0); if (!items.length) throw new Error('Add at least one item');
   const total = items.reduce((s, i) => s + i.q * i.r, 0), paid = +b.paid || 0; if (paid < 0 || paid > total) throw new Error('Paid amount must be between 0 and the bill total');
   return locked_(() => {
-    const pl = plan_(items), prev = lastBal_(pLedger_(party)), id = nextId_(BL, 'B', 0), d = pd_(b.date);   // plan_ only checks the items here; stock moves on approval
-    sh_(BL).getRange(sh_(BL).getLastRow() + 1, 1, 1, 8).setValues([[id, d, party, total, paid, 'PENDING', 'App', prev]]);
+    const pl = plan_(items), prev = lastBal_(pLedger_(party)), id = nextId_(BL, 'B', 0), d = pd_(b.date);
+    sh_(BL).getRange(sh_(BL).getLastRow() + 1, 1, 1, 8).setValues([[id, d, party, total, paid, 'ACTIVE', 'App', prev]]);
     sh_(BI).getRange(sh_(BI).getLastRow() + 1, 1, items.length, 6).setValues(items.map(i => [id, i.p, i.q, i.r, i.q * i.r, i.ns ? 'Y' : '']));
-    return { id: id, status: 'PENDING', prev: prev, total: total, paid: paid, bal: prev + total - paid, warn: pl.warn };
+    if (pl.mv.length) sh_(MV).getRange(sh_(MV).getLastRow() + 1, 1, pl.mv.length, 6).setValues(pl.mv.map(m => [d, id, m.p, m.q, 'OUT', 'Party bill']));
+    return { id: id, prev: prev, total: total, paid: paid, bal: prev + total - paid, warn: pl.warn };
   });
 }
 function cancelBill_(id) {
@@ -355,30 +353,6 @@ function cancelBill_(id) {
     return { ok: 1 };
   });
 }
-/* ---- Wholesale invoice approval: PENDING -> (manager approves) -> ACTIVE: stock goes out + amount goes to party khata ---- */
-function bills_(only) {   // bills with their items, for the approval list and the invoice JPG
-  const it = {}; rows_(BI, 6).forEach(r => { const k = String(r[0]); (it[k] = it[k] || []).push({ p: r[1], q: +r[2] || 0, r: +r[3] || 0, ns: r[5] === 'Y' }); });
-  return rows_(BL, 8).filter(x => x[0] && (!only || only(x))).map(x => ({ id: x[0], date: fd(x[1]), party: x[2], total: +x[3] || 0, paid: +x[4] || 0, status: x[5], prev: +x[7] || 0, items: it[String(x[0])] || [] }));
-}
-function billGet_(id) { const b = bills_(x => String(x[0]) === String(id))[0]; if (!b) throw new Error('Bill not found: ' + id); b.bal = b.prev + b.total - b.paid; return b; }
-function pendingBills_() { return { rows: bills_(x => x[5] === 'PENDING') }; }
-function approveBill_(id) {
-  return locked_(() => {
-    const s = sh_(BL), v = rows_(BL, 8), i = v.findIndex(x => String(x[0]) === String(id)); if (i < 0) throw new Error('Bill not found: ' + id);
-    if (v[i][5] !== 'PENDING') throw new Error('Bill ' + id + ' is ' + v[i][5] + ', not waiting for approval');
-    const bill = billGet_(id), pl = plan_(bill.items.map(t => ({ p: norm_(t.p), q: t.q, r: t.r, ns: t.ns }))), prev = lastBal_(pLedger_(bill.party)), d = v[i][1];
-    if (pl.mv.length) sh_(MV).getRange(sh_(MV).getLastRow() + 1, 1, pl.mv.length, 6).setValues(pl.mv.map(m => [d, id, m.p, m.q, 'OUT', 'Party bill']));
-    s.getRange(i + 2, 6).setValue('ACTIVE'); s.getRange(i + 2, 8).setValue(prev);
-    bill.status = 'ACTIVE'; bill.prev = prev; bill.bal = prev + bill.total - bill.paid; bill.warn = pl.warn; return bill;
-  });
-}
-function rejectBill_(id) {
-  return locked_(() => {
-    const s = sh_(BL), v = rows_(BL, 8), i = v.findIndex(x => String(x[0]) === String(id)); if (i < 0) throw new Error('Bill not found: ' + id);
-    if (v[i][5] !== 'PENDING') throw new Error('Bill ' + id + ' is ' + v[i][5] + ', not waiting for approval');
-    s.getRange(i + 2, 6).setValue('REJECTED'); return { ok: 1 };
-  });
-}
 function receive_(b) {   // PARTY = reduces party balance | ONLINE = weekly courier/PostEx payment (cash in, no balance)
   const amt = +b.amount; if (!(amt > 0)) throw new Error('Enter the amount');
   return locked_(() => {
@@ -387,7 +361,7 @@ function receive_(b) {   // PARTY = reduces party balance | ONLINE = weekly cour
     else name = String(b.name || '').trim() || 'PostEx';
     const id = nextId_(PY, 'R', 3);
     sh_(PY).getRange(sh_(PY).getLastRow() + 1, 1, 1, 8).setValues([[pd_(b.date), name, amt, id, 'App', after, kind, b.note || '']]);
-    return { id: id, after: after, name: name, kind: kind, date: fd(pd_(b.date)) };
+    return { id: id, after: after };
   });
 }
 function vendorBill_(b) {   // vendor bill = credit only (what we owe). Stock is added separately on the Stock page.
@@ -414,7 +388,7 @@ function vendorPay_(b) {
   return locked_(() => {
     const id = nextId_(VP, 'V', 3), after = lastBal_(vLedger_(v)) - amt;
     sh_(VP).getRange(sh_(VP).getLastRow() + 1, 1, 1, 7).setValues([[pd_(b.date), v, amt, id, 'App', after, b.note || '']]);
-    return { id: id, after: after, name: v, date: fd(pd_(b.date)) };
+    return { id: id, after: after };
   });
 }
 function expense_(b) {
@@ -424,7 +398,7 @@ function expense_(b) {
 function delExpense_(id) { return locked_(() => { const i = rows_(EX, 6).findIndex(x => x[4] === id); if (i >= 0) sh_(EX).deleteRow(i + 2); return { ok: 1 }; }); }
 function cashRows_() {   // every cash movement. Online bills add NO cash; their weekly payments come in as ONLINE receipts
   const r = [];
-  rows_(BL, 8).forEach(x => { if (live_(x[5]) && +x[4]) r.push({ d: fd(x[1]), io: 'IN', cat: 'Party bill cash', amt: +x[4] }); });
+  rows_(BL, 8).forEach(x => { if (x[5] !== 'CANCELLED' && +x[4]) r.push({ d: fd(x[1]), io: 'IN', cat: 'Party bill cash', amt: +x[4] }); });
   rows_(PY, 8).forEach(x => r.push({ d: fd(x[0]), io: 'IN', cat: x[6] === 'ONLINE' ? 'Online weekly payments' : 'Party payments', amt: +x[2] || 0 }));
   rows_(VP, 7).forEach(x => r.push({ d: fd(x[0]), io: 'OUT', cat: 'Vendor payments', amt: +x[2] || 0 }));
   rows_(SIN, 7).forEach(x => { if (x[6] === 'CASH') r.push({ d: fd(x[0]), io: 'OUT', cat: 'Market purchases (cash)', amt: (+x[2] || 0) * (+x[3] || 0) }); });
