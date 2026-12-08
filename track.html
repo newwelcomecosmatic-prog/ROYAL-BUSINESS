@@ -40,6 +40,12 @@ a.wa2{background:#25D366;color:#fff;text-decoration:none;font-weight:600;font-si
 .hn .x{background:none;border:0;color:var(--bad);font-weight:700;cursor:pointer;padding:0 0 0 8px;font:inherit;font-size:12px}
 .bar .bb{display:flex;gap:6px}
 html.emb [onclick="logout()"]{display:none!important}
+.pxl{margin-top:5px;font-size:12px;color:var(--prd);display:flex;gap:5px;align-items:center}.pxl svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2}
+.pxh{margin-top:10px}.pxh h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.tl{list-style:none;margin:0;padding:0;position:relative}.tl li{display:flex;gap:10px;position:relative;padding-bottom:12px}.tl li:not(:last-child)::before{content:'';position:absolute;left:17px;top:36px;bottom:0;width:2px;background:var(--bd)}
+.tl .ic{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}.tl .ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tl .ic.wh{background:#14166E}.tl .ic.bx{background:#9B0F1B}.tl .ic.tr{background:#0E8F63}.tl .ic.ok{background:var(--ok)}.tl .ic.bad{background:var(--bad)}.tl .ic.go{background:var(--go)}
+.tl b{display:block;font-size:13.5px}.tl small{color:var(--mu);font-size:12px}.tl li.now b{color:var(--prd)}.tl li.now .ic{box-shadow:0 0 0 4px var(--soft)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script></head>
@@ -76,11 +82,21 @@ function msg(x){const st=String(x.status||'').trim(),hi='Assalam o Alaikum '+x.n
  if(x.delivery==='RIDER')return hi+'Aapka order #'+x.no+' process mein hai.\nCOD: Rs '+x.cod+'\nAapko 48 ghanton ke andar parcel mil jayega.\nRider ka number: '+RIDER_PHONE+'\n\n'+detail(x)+'\n'+help;
  if(!x.tracking)return hi+'Aapka order #'+x.no+' process mein hai.\nCOD: Rs '+x.cod+'\nParcel jald rawana kar diya jayega.\n\n'+detail(x)+'\n'+help;
  return hi+'Aapka order #'+x.no+' rawana ho chuka hai.\nStatus: '+(st||'Booked')+'\nTracking ID: '+x.tracking+'\nParcel yahan track karein (Tracking ID copy kar ke paste karein):\n'+TRK+'\nCOD: Rs '+x.cod+'\nMeherbani kar ke parcel receive karte waqt payment tayyar rakhein.\n\n'+detail(x)+'\n'+help}
+const PXI={wh:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8M7 17h10"/>',bx:'<path d="M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4"/>',tr:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',ok:'<path d="M5 12l5 5L20 7"/>',bad:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',go:'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'};
+function pxKind(m){m=String(m||'');return /deliver(ed|y\s*success)/i.test(m)&&!/un-?deliver|attempt|waiting|out\s*for/i.test(m)?'ok':/return|cancel|refus|un-?deliver|attempt|expire/i.test(m)?'bad':/out\s*for\s*delivery|waiting\s*for\s*delivery|rider/i.test(m)?'go':/departed\s+to\s+(?!postex)|en-?route|dispatch/i.test(m)?'tr':/^at\s|booked|pick/i.test(m)?'wh':'bx'}
+const pxSvg=k=>'<svg viewBox="0 0 24 24">'+PXI[k]+'</svg>';
+function pxLine(x){const p=x.px;if(!p||!p.last||x.delivery==='RIDER')return '';return '<div class="pxl">'+pxSvg('go')+'<span>'+esc(p.last)+(p.at?' &middot; '+esc(p.at):'')+'</span></div>'}
+const PXC={};
+async function pxLoad(x){const t=String(x.tracking||'').trim();if(!t||x.delivery==='RIDER')return;const put=h=>document.querySelectorAll('.pxh[data-t="'+t+'"]').forEach(e=>e.innerHTML=h);
+ const c=PXC[t];if(c&&Date.now()-c.t<120000){put(pxHtml(c.r));return}
+ try{const r=await api('pxHistory',{tracking:t});PXC[t]={t:Date.now(),r};put(pxHtml(r))}catch(e){put('<span class="mu">PostEx tracking could not load: '+esc(e.message)+'</span>')}}
+function pxHtml(r){const h=r.history||[];if(!h.length)return '<span class="mu">PostEx has no tracking history for this parcel yet'+(r.status?' (status: '+esc(r.status)+')':'')+'.</span>';
+ return '<h3><span>PostEx tracking</span>'+(r.status?badge(r.status):'')+'</h3><ul class="tl">'+h.map((e,i)=>{const k=pxKind(e.msg);return '<li'+(i===0?' class="now"':'')+'><span class="ic '+k+'">'+pxSvg(k)+'</span><span><b>'+esc(e.msg)+'</b><small>'+esc(e.at)+(i===0?' &middot; latest':'')+'</small></span></li>'}).join('')+'</ul>'}
 function card(x){const any=(x.hls||[]).length>0;
  return '<div class="c"><div class="r" style="justify-content:space-between"><b style="font-size:17px">#'+x.no+'</b> '+cb(x)+'<span style="flex:none;display:flex;gap:6px;align-items:center">'+badge(x.status)+'<button class="star'+(any?' on':'')+'" data-n="'+x.no+'" onclick="star(this)" title="Highlight">'+(any?'&#9733;':'&#9734;')+'</button></span></div>'+
  '<div style="margin-top:4px">'+esc(x.name)+' &middot; <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a></div><div class="mu">'+esc(x.city)+' &middot; '+esc(x.address)+'</div>'+
  '<div style="margin:8px 0">'+esc(x.items)+'</div><div class="cl"><span>Amount + D.C &minus; Advance</span><span>'+money(x.amount)+' + '+money(x.dc)+' &minus; '+money(x.adv)+'</span></div>'+
- '<div class="cl"><b>COD</b><b>'+money(x.cod)+'</b></div><div class="cl"><span>Tracking</span><span>'+(esc(x.tracking)||'-')+'</span></div>'+
+ '<div class="cl"><b>COD</b><b>'+money(x.cod)+'</b></div><div class="cl"><span>Tracking</span><span>'+(esc(x.tracking)||'-')+'</span></div>'+pxLine(x)+(x.tracking&&x.delivery!=='RIDER'?'<div class="pxh" data-t="'+esc(x.tracking)+'"><span class="mu">Loading PostEx tracking...</span></div>':'')+
  (x.remarks?'<div class="mu">Rider remarks: '+esc(x.remarks)+'</div>':'')+hsBlock(x)+
  '<div class="mu" style="margin-top:6px">'+esc(x.date)+' &middot; '+(x.delivery==='RIDER'?'Rider (Lahore)':'PostEx')+' &middot; updated '+esc(x.synced||'-')+'</div>'+
  '<a class="b wa" target="_blank" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'">Send WhatsApp message</a></div>'}
@@ -94,8 +110,8 @@ function row(x){const hs=x.hls||[],on=hs.length>0,c=x.cust,f=c?c.d+c.r+c.c:0,goo
  const hist=c?'<span class="ch '+(f?(good?'ok':'bad'):'new')+'" data-p="'+esc(x.phone)+'" title="Orders before this" onclick="hist(this,event)">'+(f?(good?'&#10003; ':'&#10007; '):'')+c.t+(c.t>1?' orders':' order')+'</span>':'';
  return '<div class="rw" data-n="'+x.no+'" onclick="openD(this.dataset.n)"><div class="l1"><button class="star'+(on?' on':'')+'" data-n="'+x.no+'" onclick="event.stopPropagation();star(this)" title="Highlight">'+(on?'&#9733;':'&#9734;')+'</button><b class="no">#'+x.no+'</b><span class="nm">'+esc(x.name)+'</span><span class="am">'+money(x.cod)+'</span></div>'+
  '<div class="l2"><span>'+esc(x.phone)+'</span><span>&middot; '+esc(x.city)+'</span>'+badge(x.status)+hist+'<a class="wab" target="_blank" onclick="event.stopPropagation()" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'" title="WhatsApp">'+WAI+'</a></div>'+
- (cur==='h'&&hs.length?'<div class="l3">&#9733; '+esc(hs[0].by)+': '+esc(hs[0].note)+(hs.length>1?' (+'+(hs.length-1)+' more)':'')+'</div>':'')+'</div>'}
-function openD(n){const x=idx[n];if(!x)return;if(wide()){pick(n);return}$('dmb').innerHTML=card(x)+'<button class="b s" onclick="$(\'dm\').hidden=true">Close</button>';$('dm').hidden=false}
+ pxLine(x)+(cur==='h'&&hs.length?'<div class="l3">&#9733; '+esc(hs[0].by)+': '+esc(hs[0].note)+(hs.length>1?' (+'+(hs.length-1)+' more)':'')+'</div>':'')+'</div>'}
+function openD(n){const x=idx[n];if(!x)return;if(wide()){pick(n);return}$('dmb').innerHTML=card(x)+'<button class="b s" onclick="$(\'dm\').hidden=true">Close</button>';$('dm').hidden=false;pxLoad(x)}
 function star(b){hlNo=+b.dataset.n;const mine=HLS[hlNo];$('hmt').textContent='Highlight order #'+hlNo;$('hmn').value=mine||'';$('hmr').hidden=mine===undefined;$('hm').hidden=false}
 function hlX(b){const by=b.dataset.by;hlNo=+b.dataset.n;if(confirm('Remove the highlight made by '+by+'?'))hlOff(by)}
 async function hlSave(){const n=$('hmn').value.trim();if(!n){alert('Please write the reason.');return}try{await api('hlSet',{order:hlNo,on:true,note:n});$('hm').hidden=true;await refresh()}catch(e){alert(e.message)}}
@@ -137,8 +153,8 @@ function clrDates(a,b,k){$(a).value='';$(b).value='';BY[k]=null;tab(k)}
 function pickStatus(s){stSel=s;BY.t=null;$('sf').value='';$('st').value='';tab('t')}
 function backStatus(){stSel='';BY.t=null;tab('t')}
 function table(a){return '<div class="c" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th></th><th>Order</th><th>Customer</th><th>City</th><th>Status</th><th>Tracking</th><th>COD</th><th>History</th><th></th></tr></thead><tbody>'+a.map(x=>{const on=(x.hls||[]).length>0;
-  return '<tr data-n="'+x.no+'" onclick="pick(this.dataset.n)"><td><button class="star'+(on?' on':'')+'" data-n="'+x.no+'" onclick="event.stopPropagation();star(this)">'+(on?'&#9733;':'&#9734;')+'</button></td><td><b>#'+x.no+'</b><br><span class="mu">'+esc(x.date)+'</span></td><td>'+esc(x.name)+'<br><span class="mu">'+esc(x.phone)+'</span></td><td>'+esc(x.city)+'</td><td>'+badge(x.status)+'</td><td>'+esc(x.tracking||'-')+'</td><td><b>'+money(x.cod)+'</b></td><td>'+cb(x)+'</td><td><a class="wa2" target="_blank" onclick="event.stopPropagation()" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'">WhatsApp</a></td></tr>'}).join('')+'</tbody></table></div>'}
-function pick(n){sel=+n;const x=idx[n];if(!x)return;$('dp').innerHTML=card(x);document.querySelectorAll('.tbl tr').forEach(r=>r.classList.toggle('sel',r.dataset.n===String(n)))}
+  return '<tr data-n="'+x.no+'" onclick="pick(this.dataset.n)"><td><button class="star'+(on?' on':'')+'" data-n="'+x.no+'" onclick="event.stopPropagation();star(this)">'+(on?'&#9733;':'&#9734;')+'</button></td><td><b>#'+x.no+'</b><br><span class="mu">'+esc(x.date)+'</span></td><td>'+esc(x.name)+'<br><span class="mu">'+esc(x.phone)+'</span></td><td>'+esc(x.city)+'</td><td>'+badge(x.status)+(x.px&&x.px.last&&x.delivery!=='RIDER'?'<div class="mu" style="margin-top:3px">'+esc(x.px.last)+(x.px.at?' &middot; '+esc(x.px.at):'')+'</div>':'')+'</td><td>'+esc(x.tracking||'-')+'</td><td><b>'+money(x.cod)+'</b></td><td>'+cb(x)+'</td><td><a class="wa2" target="_blank" onclick="event.stopPropagation()" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'">WhatsApp</a></td></tr>'}).join('')+'</tbody></table></div>'}
+function pick(n){sel=+n;const x=idx[n];if(!x)return;$('dp').innerHTML=card(x);pxLoad(x);document.querySelectorAll('.tbl tr').forEach(r=>r.classList.toggle('sel',r.dataset.n===String(n)))}
 let wasWide=wide();window.addEventListener('resize',()=>{if(wide()!==wasWide){wasWide=wide();if(L)tab(cur)}});
 function pdfCur(){const J=window.jspdf;if(!J||!J.jsPDF){alert('PDF library could not load. Check your internet and try again.');return}const d=new J.jsPDF({orientation:'l',unit:'pt',format:'a4'});if(!d.autoTable){alert('PDF table plugin could not load. Check your internet and try again.');return}
  const W=d.internal.pageSize.getWidth(),tot=curList.reduce((t,x)=>t+(+x.cod||0),0),hl=cur==='h';
