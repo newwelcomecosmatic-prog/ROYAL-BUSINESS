@@ -38,7 +38,7 @@ function say_(m) { Logger.log(m); try { SpreadsheetApp.getUi().alert(m); } catch
 function rows_(n, nc) { const s = sh_(n), l = s ? s.getLastRow() : 0; return l > 1 ? s.getRange(2, 1, l - 1, nc).getValues() : []; }
 // One workbook, four apps. Each app has its own PIN (Script Properties) and the backend only allows that app's actions.
 const ROLE_PINS = [['APP_PIN', 'manager'], ['CEO_PIN', 'ceo'], ['TRACK_PIN', 'track'], ['RIDER_PIN', 'rider']];
-const ALLOW = { track: ['search', 'sync'], rider: ['riderList', 'riderSet', 'scan'], ceo: ['overview', 'search', 'stock', 'parties', 'vendors', 'ledger', 'cash', 'batches', 'batchDetail', 'export'] };
+const ALLOW = { track: ['search', 'sync'], rider: ['riderList', 'riderSet', 'scan'], ceo: ['overview', 'search', 'stock', 'parties', 'vendors', 'ledger', 'cash', 'batches', 'batchDetail', 'export', 'report'] };
 function roleOf_(pin) { for (let i = 0; i < ROLE_PINS.length; i++) if (P(ROLE_PINS[i][0]) && String(pin) === P(ROLE_PINS[i][0])) return ROLE_PINS[i][1]; Utilities.sleep(1500); throw new Error('Wrong PIN'); }
 function chk_(pin) { return roleOf_(pin); }
 function locked_(fn) { const l = LockService.getScriptLock(); l.waitLock(30000); try { return fn(); } finally { l.releaseLock(); } }
@@ -171,7 +171,7 @@ function doPost(e) {
     const b = JSON.parse(e.postData.contents), role = roleOf_(b.pin); if (role !== 'manager' && (ALLOW[role] || []).indexOf(b.a) < 0) throw new Error('Not allowed in this app'); const A = {
       state: () => state_(), save: () => saveOrder_(b.o), search: () => search_(b.q), riderList: () => riderList_(), riderSet: () => riderSet_(b.orders, b.status, role), scan: () => scan_(b.code), overview: () => overview_(),
       sync: () => syncPostEx_(), stock: () => stock_(), stockIn: () => stockIn_(b), addProduct: () => addProduct_(b), export: () => exportXlsx_(b.from, b.to),
-      parties: () => ({ rows: partyBals_() }), addParty: () => addNamed_(PT, b), partyBill: () => partyBill_(b), cancelBill: () => cancelBill_(b.id), receive: () => receive_(b), ledger: () => ledger_(b),
+      parties: () => ({ rows: partyBals_() }), addParty: () => addNamed_(PT, b), partyBill: () => partyBill_(b), cancelBill: () => cancelBill_(b.id), receive: () => receive_(b), ledger: () => ledger_(b), report: () => report_(b),
       vendors: () => ({ rows: vendorBals_() }), addVendor: () => addNamed_(VD, b), vendorBill: () => vendorBill_(b), batches: () => batches_(), batchNew: () => batchNew_(b), batchIssue: () => batchIssue_(b), batchReceive: () => batchReceive_(b), batchBill: () => batchBill_(b), batchDetail: () => batchDetail_(b.id), delVendorBill: () => delVendorBill_(b), vendorPay: () => vendorPay_(b), expense: () => expense_(b), delExpense: () => delExpense_(b.id), cash: () => cash_(), setCash: () => { const p = PropertiesService.getScriptProperties(); p.setProperty('OPENING_CASH', String(+b.amount || 0)); p.setProperty('CASH_START', /^\d{4}-\d{2}-\d{2}$/.test(b.from || '') ? b.from : ''); return { ok: 1 }; } };
     if (!A[b.a]) throw new Error('Unknown action');
     return out_(A[b.a]());
@@ -331,6 +331,25 @@ function addNamed_(tab, b) {   // new party or vendor
 function ledger_(b) {
   const party = b.t === 'party', l = party ? pLedger_(b.name) : vLedger_(b.name);
   return { bal: lastBal_(l), rows: l.slice(-200), recon: party ? [] : vRecon_(b.name) };
+}
+// Reports (CEO app > Reports). Khata = ledger with opening balance before "from" and closing balance at "to".
+function report_(b) {
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(b.from || '') ? b.from : '', to = /^\d{4}-\d{2}-\d{2}$/.test(b.to || '') ? b.to : '';
+  const range = (from || 'Beginning') + '  to  ' + (to || 'Today'), party = b.t === 'party';
+  if (b.t !== 'party' && b.t !== 'vendor') throw new Error('This report is not ready yet. Party and vendor khata are available.');
+  if (!b.name) {   // all parties / all vendors: balance as of today
+    const l = party ? partyBals_() : vendorBals_(), tot = l.reduce((s, x) => s + x.bal, 0);
+    return { kind: 'list', title: party ? 'ALL PARTIES BALANCE' : 'ALL VENDORS PAYABLE', sub: 'As of today', summary: [[party ? 'Total receivable' : 'Total payable', tot], [party ? 'Parties' : 'Vendors', l.length]],
+      tables: [{ cols: [party ? 'Party' : 'Vendor', party ? 'Balance (receivable)' : 'Payable'], num: [1], rows: l.map(x => [x.n, x.bal]) }], foot: ['Total', tot] };
+  }
+  const nm = names_(party ? PT : VD).filter(x => eq_(x, b.name))[0]; if (!nm) throw new Error((party ? 'Party' : 'Vendor') + ' not found: ' + b.name);
+  const ev = party ? pLedger_(nm) : vLedger_(nm); let open = 0; const rows = [];
+  ev.forEach(e => { if (!e.d || (from && e.d < from)) open = e.bal; else if (!to || e.d <= to) rows.push(e); });
+  const close = rows.length ? rows[rows.length - 1].bal : open, sale = rows.reduce((s, e) => s + (party ? e.dr : e.cr), 0), paid = rows.reduce((s, e) => s + (party ? e.cr : e.dr), 0);
+  return { kind: 'ledger', side: b.t, party: nm, title: party ? 'PARTY LEDGER' : 'VENDOR LEDGER', sub: range, open: open, close: close,
+    summary: [[party ? 'Opening balance' : 'Opening payable', open], [party ? 'Sales' : 'Purchases', sale], [party ? 'Received' : 'Paid', paid], [party ? 'Closing balance (receivable)' : 'Closing payable', close]],
+    cols: party ? ['Date', 'Detail', 'Debit (Sale)', 'Credit (Paid)', 'Balance'] : ['Date', 'Detail', 'Paid', 'Purchases', 'Payable'],
+    rows: rows.map(e => [e.d, e.t, e.dr, e.cr, e.bal]) };
 }
 function partyBill_(b) {
   const party = names_(PT).filter(x => eq_(x, b.party))[0]; if (!party) throw new Error('Select an existing party (add it first).');
