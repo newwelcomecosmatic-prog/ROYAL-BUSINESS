@@ -46,7 +46,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid #B7A4F2;border-color:#
 @media(max-width:760px){nav{background:linear-gradient(135deg,#7A58E6,#4C2FB0)!important;box-shadow:0 -4px 16px rgba(76,47,176,.25)}}
 #lg{box-shadow:0 14px 40px rgba(76,47,176,.18)}
 html.emb [onclick="logout()"]{display:none!important}
-</style></head><body>
+/* Parties page: wide wholesale bill, readable product column */
+#pbill .ith,#pits .it{display:grid;grid-template-columns:minmax(0,1fr) 80px 100px 110px 30px;gap:8px;align-items:center}
+#pbill .ith{font-size:12px;color:var(--mu);font-weight:600;margin:10px 0 4px}#pbill .ith span:nth-child(n+2){text-align:right}#pits .it>input:nth-child(n+2){text-align:right}
+#pits .it{margin-bottom:6px}#pits .it .am{font-size:14px;color:var(--tx);font-weight:600}#pits .it>input:first-child{font-weight:600}
+@media(max-width:640px){#pbill .ith{display:none}#pits .it{grid-template-columns:1fr 1fr 1fr 30px;padding:8px;border:1px solid var(--bd);border-radius:12px;margin-bottom:8px}
+#pits .it>input:first-child{grid-column:1/-1}#pits .it>input:nth-child(2)::placeholder{color:var(--mu)}#pits .it>input:nth-child(n+2){text-align:left}.pbh{flex-direction:column;gap:0}}
+.rpk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.rpk div{background:#FAF8FF;border:1px solid var(--bd);border-radius:10px;padding:8px 10px}.rpk small{color:var(--mu);display:block;font-size:11px}.rpk b{font-size:16px}
+@media(max-width:640px){.rpk{grid-template-columns:repeat(2,1fr)}}.tb td.n,.tb th.n{text-align:right;white-space:nowrap}.tb tr.old td{color:#5d5677;background:#FBFAFE}.tb tr.ob td{font-weight:700;background:#F3EFFF}
+</style><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head><body>
 <div id="lg" class="c"><h2>Royal Business</h2><label>PIN</label><input id="pin" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter')login()">
 <button class="b" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:8px"></div></div>
 <div id="ap" hidden>
@@ -98,14 +106,17 @@ html.emb [onclick="logout()"]{display:none!important}
 <button class="b s" onclick="addProd()">Create product</button></div></div>
 <div class="c sc"><div class="r" style="align-items:center"><h2 style="flex:1">Current stock</h2><div><input id="sf2" placeholder="Filter" oninput="renderStock()"></div></div><table class="tb"><thead><tr><th>Product</th><th>In stock</th></tr></thead><tbody id="sb"></tbody></table></div><div class="c sc" id="skc"><div class="r" style="align-items:center"><h2 style="flex:1">Stock khata</h2><div><input id="skp" list="spl" placeholder="Product (blank = new arrivals)"></div><div style="flex:0 0 auto"><button class="b s" onclick="openSK($('skp').value)">Show</button></div></div><p class="mu">Only stock (pieces in and out). Money with vendors stays in the vendor khata on the Vendors page. Tap a product in Current stock to open its khata.</p><div id="skb"></div></div></div></div>
 
-<div class="pg" id="p-party"><div class="g"><div>
-<div class="c"><h2>Wholesale bill</h2><label>Party</label><input id="pp" list="ptl" onchange="loadPRates()"><datalist id="ptl"></datalist><div id="prh" class="mu" style="font-size:12px"></div><label>Date</label><input id="pd" type="date">
-<div id="pits" style="margin-top:8px"></div><button class="b s" onclick="addRow('pits',0)">+ Add item</button>
+<div class="pg" id="p-party">
+<div class="c" id="pbill"><h2>Wholesale bill</h2><div class="r pbh"><div style="flex:2"><label>Party</label><input id="pp" list="ptl" onchange="loadPRates()"><datalist id="ptl"></datalist></div><div><label>Date</label><input id="pd" type="date"></div></div><div id="prh" class="mu" style="font-size:12px"></div>
+<div class="ith"><span>Product</span><span>Qty</span><span>Rate</span><span>Amount</span><span></span></div><div id="pits"></div><button class="b s" onclick="addRow('pits',0)">+ Add item</button>
 <div class="r"><div><label>Paid now (cash)</label><input id="pa" type="number" inputmode="numeric"></div><div><label>Bill total</label><input id="ps1" readonly value="0"></div></div>
 <button class="b" onclick="pBill()">Save wholesale bill</button><p class="mu">The bill waits for approval. On approval, stock goes out and the amount goes to the party khata.</p><div id="pr" style="margin-top:8px;font-size:14px"></div></div>
+<div class="g"><div>
+<div class="c"><h2>Party report</h2><label>Party</label><input id="rpp" list="ptl" placeholder="Select party"><div class="r"><div><label>From</label><input id="rpf" type="date"></div><div><label>To</label><input id="rpt" type="date"></div></div>
+<div class="r"><button class="b" onclick="pRep('khata')">Party khata</button><button class="b s" onclick="pRep('products')">Product-wise</button></div><p class="mu">Blank dates = complete record. Khata includes the old khata (before this app).</p></div>
 <div class="c"><h2>New party</h2><label>Name</label><input id="pn"><div class="r"><div><label>Opening balance</label><input id="po" type="number" inputmode="numeric"></div><div><label>Phone</label><input id="pph"></div></div>
 <button class="b s" onclick="addNamed('addParty','pn','po','pph')">Create party</button></div></div>
-<div><div class="c sc" id="pbq" hidden></div><div class="c sc"><div class="r" style="align-items:center"><h2 style="flex:1">Party balances (they owe us)</h2><div><input id="pf" placeholder="Filter" oninput="renderBals('party')"></div></div><table class="tb"><thead><tr><th>Party</th><th>Balance</th></tr></thead><tbody id="pb"></tbody></table></div>
+<div><div class="c sc" id="pbq" hidden></div><div class="c sc" id="prep" hidden></div><div class="c sc"><div class="r" style="align-items:center"><h2 style="flex:1">Party balances (they owe us)</h2><div><input id="pf" placeholder="Filter" oninput="renderBals('party')"></div></div><table class="tb"><thead><tr><th>Party</th><th style="text-align:right">Balance</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
 <div class="c sc" id="lgr-party" hidden></div></div></div></div>
 <div class="pg" id="p-vendor"><div class="g"><div>
 <div class="c"><h2>Vendor bill (credit)</h2><label>Vendor</label><input id="bv" list="vtl"><div class="r"><div><label>Bill no (optional)</label><input id="bno"></div><div><label>Date</label><input id="bd" type="date"></div></div>
@@ -201,12 +212,46 @@ async function dl(){$('dl').disabled=true;$('dl').textContent='Preparing...';
  $('dl').disabled=false;$('dl').textContent='Download Excel'}
 
 async function loadBals(t){try{bals[t]=(await api(t==='party'?'parties':'vendors')).rows;const k=t==='party'?'ptl':'vtl';$(k).innerHTML=bals[t].map(x=>'<option value="'+esc(x.n)+'">').join('');renderBals(t)}catch(e){alert(e.message)}}
-function renderBals(t){const id=t==='party'?'pf':'vf',f=$(id).value.toLowerCase();$(t==='party'?'pb':'vb').innerHTML=bals[t].filter(x=>x.n.toLowerCase().includes(f)).map(x=>'<tr style="cursor:pointer" data-n="'+esc(x.n)+'" onclick="openLedger(\''+t+'\',this.dataset.n)"><td>'+esc(x.n)+'</td><td><b class="'+(x.bal>0?(t==='party'?'bd':'wn'):'ok')+'">'+money(x.bal)+'</b></td>'+'</tr>').join('')||'<tr><td class="mu">None yet.</td></tr>'}
-async function openLedger(t,n){try{const r=await api('ledger',{t,name:n});const b=$('lgr-'+t);b.hidden=false;
+function renderBals(t){const id=t==='party'?'pf':'vf',f=$(id).value.toLowerCase();$(t==='party'?'pb':'vb').innerHTML=bals[t].filter(x=>x.n.toLowerCase().includes(f)).map(x=>'<tr style="cursor:pointer" data-n="'+esc(x.n)+'" onclick="openLedger(\''+t+'\',this.dataset.n)"><td>'+esc(x.n)+'</td><td class="n"><b class="'+(x.bal>0?(t==='party'?'bd':'wn'):'ok')+'">'+money(x.bal)+'</b></td>'+(t==='party'?'<td class="n"><button class="b s sm" data-n="'+esc(x.n)+'" onclick="event.stopPropagation();$(\'rpp\').value=this.dataset.n;pRep(\'products\')">Products</button></td>':'')+'</tr>').join('')||'<tr><td class="mu">None yet.</td></tr>'}
+async function openLedger(t,n){if(t==='party'&&!window.NOPREP){$('rpp').value=n;$('rpf').value='';$('rpt').value='';return pRep('khata')}try{const r=await api('ledger',{t,name:n});const b=$('lgr-'+t);b.hidden=false;
  b.innerHTML='<h2>'+esc(n)+' &mdash; '+(t==='party'?'balance receivable':'payable')+': '+money(r.bal)+'</h2><table class="tb"><thead><tr><th>Date</th><th>Detail</th><th>'+(t==='party'?'Debit':'Paid')+'</th><th>'+(t==='party'?'Credit':'Purchase')+'</th><th>Balance</th></tr></thead><tbody>'+
  r.rows.map(x=>'<tr><td>'+esc(x.d)+'</td><td>'+esc(x.t)+(x.id&&t==='party'?' <button class="b s sm" data-id="'+esc(x.id)+'" onclick="billJpg(this.dataset.id)">JPG</button>':'')+(x.id?' <button class="b s sm" data-id="'+esc(x.id)+'" data-v="'+esc(n)+'" onclick="'+(t==='party'?'cancelBill(this.dataset.id)">Cancel':'delVBill(this.dataset.id,this.dataset.v)">Delete')+'</button>':'')+'</td><td>'+(t==='party'?money(x.dr):money(x.dr))+'</td><td>'+money(x.cr)+'</td><td><b>'+money(x.bal)+'</b></td></tr>').join('')+'</tbody></table>';
  b.scrollIntoView({behavior:'smooth'})}catch(e){alert(e.message)}}
-async function cancelBill(id){if(!confirm('Cancel bill '+id+'? Stock will be returned.'))return;try{await api('cancelBill',{id});loadBals('party');$('lgr-party').hidden=true}catch(e){alert(e.message)}}
+/* ---------- Party report: complete khata (with old khata) and product-wise, date wise ---------- */
+let lastPR=null;
+async function pRep(kind){const n=$('rpp').value.trim();if(!n){alert('Select a party first.');return}const b=$('prep');b.hidden=false;b.innerHTML='<p class="mu">Loading...</p>';$('lgr-party').hidden=true;
+ try{const r=await api('partyReport',{name:n,kind:kind,from:$('rpf').value,to:$('rpt').value});lastPR=r;b.innerHTML=kind==='products'?prProducts(r):prKhata(r)}
+ catch(e){if(/unknown action/i.test(e.message)){b.hidden=true;if(kind==='khata'){window.NOPREP=1;try{await openLedger('party',n)}finally{window.NOPREP=0}}else alert('Product report needs the new Apps Script version (Deploy > New version).');return}b.innerHTML='<p class="bd">'+esc(e.message)+'</p>'}
+ b.scrollIntoView({behavior:'smooth'})}
+const prRange=r=>(r.from||'Beginning')+' to '+(r.to||'Today');
+const prHead=(r,t)=>'<div class="r" style="align-items:center;flex-wrap:wrap"><div style="flex:3"><h2 style="margin:0">'+esc(r.party)+' &mdash; '+t+'</h2><div class="mu">'+esc(prRange(r))+'</div></div><div style="flex:none;display:flex;gap:6px"><button class="b s sm" onclick="prPdf()">Download PDF</button><button class="b s sm" onclick="$(\'prep\').hidden=true">Close</button></div></div>';
+function prKhata(r){const k=[['Opening balance',r.open],['Sales (debit)',r.sale],['Received (credit)',r.paid],['Closing balance',r.close]];
+ return prHead(r,'Party khata')+'<div class="rpk">'+k.map(x=>'<div><small>'+x[0]+'</small><b class="'+(x[0]==='Closing balance'&&x[1]>0?'bd':'')+'">'+money(x[1])+'</b></div>').join('')+'</div>'+
+ (r.hasOld?'':'<p class="mu">No old khata tab (K-'+esc(r.party)+') found, so the old record shows as one opening line.</p>')+
+ '<table class="tb"><thead><tr><th>Date</th><th>Detail</th><th class="n">Debit (Sale)</th><th class="n">Credit (Paid)</th><th class="n">Balance</th></tr></thead><tbody>'+
+ (r.from?'<tr class="ob"><td></td><td>Opening balance</td><td></td><td></td><td class="n">'+money(r.open)+'</td></tr>':'')+
+ r.rows.map(x=>'<tr'+(x.old?' class="old"':'')+'><td style="white-space:nowrap">'+esc(x.d)+'</td><td>'+esc(x.t)+(x.id?' <button class="b s sm" data-id="'+esc(x.id)+'" onclick="billJpg(this.dataset.id)">JPG</button> <button class="b s sm" data-id="'+esc(x.id)+'" onclick="cancelBill(this.dataset.id)">Cancel</button>':'')+'</td><td class="n">'+(x.dr?money(x.dr):'')+'</td><td class="n">'+(x.cr?money(x.cr):'')+'</td><td class="n"><b>'+money(x.bal)+'</b></td></tr>').join('')+
+ '<tr class="ob"><td></td><td>Closing balance (receivable)</td><td class="n">'+money(r.sale)+'</td><td class="n">'+money(r.paid)+'</td><td class="n">'+money(r.close)+'</td></tr></tbody></table>'}
+function prProducts(r){const k=[['Products',r.products.length],['Total qty',r.qty],['Amount',r.amt],['Bills',r.bills.length]];
+ return prHead(r,'Product-wise report')+'<div class="rpk">'+k.map(x=>'<div><small>'+x[0]+'</small><b>'+money(x[1])+'</b></div>').join('')+'</div>'+
+ (r.oldBills?'<p class="mu">'+r.oldBills+' old invoice(s) from the old khata are in this period. Their product detail is not in this app, so they are not counted here.</p>':'')+
+ '<table class="tb"><thead><tr><th>#</th><th>Product</th><th class="n">Qty</th><th class="n">Avg rate</th><th class="n">Amount</th><th class="n">Bills</th></tr></thead><tbody>'+
+ (r.products.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.p)+'</b></td><td class="n">'+money(x.q)+'</td><td class="n">'+money(x.rate)+'</td><td class="n">'+money(x.amt)+'</td><td class="n">'+x.bills+'</td></tr>').join('')||'<tr><td colspan="6" class="mu">No approved bills in this period.</td></tr>')+
+ '<tr class="ob"><td></td><td>Total</td><td class="n">'+money(r.qty)+'</td><td></td><td class="n">'+money(r.amt)+'</td><td></td></tr></tbody></table>'+
+ (r.bills.length?'<h2 style="margin-top:16px">Bill-wise detail</h2><table class="tb"><thead><tr><th>Date</th><th>Bill</th><th>Products</th><th class="n">Total</th></tr></thead><tbody>'+
+ r.bills.map(x=>'<tr><td style="white-space:nowrap">'+esc(x.d)+'</td><td>'+esc(x.id)+'</td><td>'+x.items.map(i=>esc(i.p)+' &times; '+money(i.q)+' @ '+money(i.r)).join('<br>')+'</td><td class="n">'+money(x.total)+'</td></tr>').join('')+'</tbody></table>':'')}
+function prPdf(){const r=lastPR,J=window.jspdf;if(!r)return;if(!J||!J.jsPDF.API.autoTable){alert('PDF library could not load. Check internet and try again.');return}
+ const CO='ROYAL WELCOME COSMETICS',AD='Main Bazar Begumkot Shahdara Lahore',NV=[11,31,58],GD=[226,193,90],RT={halign:'right'},N=money,kh=r.kind==='khata',T=kh?'PARTY LEDGER':'PARTY PRODUCTS',S=prRange(r);
+ const d=new J.jsPDF({unit:'mm',format:'a4'}),hdr=()=>{d.setFillColor(...NV);d.rect(0,0,210,36,'F');d.setFillColor(...GD);d.rect(0,36,210,1.2,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(17);d.text(CO,14,18);d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(190,200,220);d.text(AD,14,25);d.setFont('helvetica','bold');d.setFontSize(15);d.setTextColor(...GD);d.text(T,196,17,{align:'right'});d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(255);d.text(S,196,25,{align:'right'})};
+ const TS={theme:'grid',headStyles:{fillColor:NV,textColor:GD,fontSize:9},styles:{fontSize:9,cellPadding:2.4,lineColor:[225,229,238]},alternateRowStyles:{fillColor:[247,249,252]},margin:{left:14,right:14,top:44,bottom:18},footStyles:{fillColor:NV,textColor:GD,fontStyle:'bold'},showFoot:'lastPage'};
+ hdr();d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(14);d.text(r.party,14,48);
+ if(kh){const body=(r.from?[['','Opening balance','','',N(r.open)]]:[]).concat(r.rows.map(x=>[x.d,x.t,x.dr?N(x.dr):'',x.cr?N(x.cr):'',N(x.bal)]));
+  d.autoTable({...TS,startY:54,head:[['Date','Detail','Debit (Sale)','Credit (Paid)','Balance']],body:body,foot:[['','Closing balance (receivable)',N(r.sale),N(r.paid),'Rs '+N(r.close)]],columnStyles:{0:{cellWidth:22},2:RT,3:RT,4:RT},didParseCell:k=>{if(k.section!=='body'&&k.column.index>=2)k.cell.styles.halign='right'}})}
+ else{d.autoTable({...TS,startY:54,head:[['#','Product','Qty','Avg rate','Amount','Bills']],body:r.products.map((x,i)=>[i+1,x.p,N(x.q),N(x.rate),N(x.amt),x.bills]),foot:[['','Total',N(r.qty),'','Rs '+N(r.amt),'']],columnStyles:{0:{cellWidth:9},2:RT,3:RT,4:RT,5:RT},didParseCell:k=>{if(k.section!=='body'&&k.column.index>=2)k.cell.styles.halign='right'}});
+  if(r.bills.length)d.autoTable({...TS,startY:d.lastAutoTable.finalY+8,head:[['Date','Bill','Products','Total']],body:r.bills.map(x=>[x.d,x.id,x.items.map(i=>i.p+' x '+N(i.q)+' @ '+N(i.r)).join('\n'),N(x.total)]),columnStyles:{0:{cellWidth:22},1:{cellWidth:18},3:RT},didParseCell:k=>{if(k.section!=='body'&&k.column.index===3)k.cell.styles.halign='right'}})}
+ const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);if(i>1)hdr();d.setDrawColor(...GD);d.setLineWidth(.6);d.line(14,283,196,283);d.setFontSize(8);d.setTextColor(100);d.setFont('helvetica','normal');d.text(AD,105,288,{align:'center'});d.text('Page '+i+' of '+n,196,292,{align:'right'})}
+ d.save((r.party+' '+(kh?'khata':'products')+' '+(r.from||'')+' '+(r.to||'')).trim().replace(/[^A-Za-z0-9]+/g,'_')+'.pdf')}
+async function cancelBill(id){if(!confirm('Cancel bill '+id+'? Stock will be returned.'))return;try{await api('cancelBill',{id});loadBals('party');$('lgr-party').hidden=true;$('prep').hidden=true}catch(e){alert(e.message)}}
 async function vBill(){try{const r=await api('vendorBill',{vendor:$('bv').value,billNo:$('bno').value,date:$('bd').value,amount:$('bam').value,note:$('bn2').value});
  alert('Bill saved ('+money(r.total)+'). Vendor payable now: '+money(r.bal));['bv','bno','bam','bn2'].forEach(k=>$(k).value='');loadBals('vendor')}catch(e){alert(e.message)}}
 async function delVBill(id,v){if(!confirm('Delete bill '+id+' of '+v+'?'))return;try{await api('delVendorBill',{vendor:v,billNo:id});loadBals('vendor');openLedger('vendor',v)}catch(e){alert(e.message)}}
