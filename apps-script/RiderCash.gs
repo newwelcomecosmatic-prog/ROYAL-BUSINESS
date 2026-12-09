@@ -1,13 +1,13 @@
 /* ================= RIDER DAILY CASH (manager approves the rider's day cash -> Cash flow IN) =================
- * Copy of the Apps Script file "RiderCash.gs". New tab "RiderCash" is created automatically on first approval.
+ * Live copy sits at the END of the Apps Script file "Rider.gs". New tab "RiderCash" is created automatically on first approval.
  * The rider's day report (Rider app) already works out: COD of delivered parcels - rider D.C - online payments = cash.
  * The rider brings that cash the next day. The manager checks it on the Rider page and approves it here.
  * Each approval is one cash IN row: dated on the RECEIVING date, and it also keeps the REPORT date.
  *
- * Wiring in CORE.gs (two small edits):
- *   1. In the doPost action map, add:
+ * Wiring (already saved in Apps Script):
+ *   1. CORE.gs, doPost action map (after state):
  *        riderCash: () => riderCash_(), riderCashIn: () => riderCashIn_(b), riderCashDel: () => riderCashDel_(b),
- *   2. In cashRows_(), just before the CASH_START line, add:
+ *   2. Manager.gs, cashRows_(), just before the CASH_START line:
  *        riderCashRows_().forEach(x => r.push(x));
  *   (Manager-only actions: nothing to add in ALLOW.)
  */
