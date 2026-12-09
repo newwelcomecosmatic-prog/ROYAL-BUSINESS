@@ -76,6 +76,9 @@ html.emb [onclick="logout()"]{display:none!important}
 <table class="tb"><tbody id="rb"></tbody></table></div></div><div class="c"><h2>Rider account (D.C payable to the rider)</h2><div class="k"><div><small>Earned (delivered parcels)</small><b id="ra1">0</b></div><div><small>Paid</small><b id="ra2">0</b></div><div><small>Balance due</small><b id="ra3">0</b></div></div>
 <div class="r"><div><label>Amount paid</label><input id="rpa" type="number" inputmode="numeric"></div><div><label>Date</label><input id="rpd" type="date"></div></div><label>Note</label><input id="rpn">
 <button class="b" onclick="rPay()">Pay rider (cash out)</button><div id="rpl" style="margin-top:8px"></div></div>
+<div class="c"><h2>Rider daily cash (approve)</h2><p class="mu">Rider ki day report (Rider app) ka cash: delivered COD &minus; rider D.C &minus; online. Paise mil jayen to amount aur receiving date check kar ke <b>Approve</b> karein. Yeh Cash flow mein IN ho jayega.</p>
+<div class="r"><div><label>Show reports from</label><input id="rcf" type="date"></div><div><label>To</label><input id="rct" type="date"></div><div style="flex:none;align-self:flex-end"><button class="b s" style="margin:0" onclick="loadRc()">Show</button></div></div>
+<div id="rcp" style="margin-top:10px"></div><h3 style="margin:16px 0 6px;font-size:14px">Approved (received)</h3><div id="rca"></div></div>
 </div>
 <div class="pg" id="p-batch"><div class="g"><div>
 <div class="c"><h2>New batch</h2><label>Vendor</label><input id="bnv" list="vtl"><label>Product being made</label><input id="bnp" list="spl">
@@ -149,7 +152,7 @@ async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';
  try{const s=await api('state');try{sessionStorage.setItem('pin',pin)}catch(e){}init(s)}catch(e){$('le').textContent=e.message}}
 function logout(){try{sessionStorage.removeItem('pin')}catch(e){}location.reload()}
 function nav(p){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});
- if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash')loadCash();if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
+ if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash')loadCash();if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;$('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')">'+x[1]+'</button>').join('');
  $('pl').innerHTML=s.products.map(p=>{pr[p.n.toUpperCase()]=p.p;return '<option value="'+esc(p.n)+'">'}).join('');
  $('d').value=s.today;$('f').value=s.today.slice(0,8)+'01';$('e').value=s.today;$('no').value=s.next;$('tk').value=s.taker;$('dc').value=s.dc;
@@ -279,6 +282,28 @@ async function bBill(){if(!confirm('Save the bill and close this batch?'))return
 async function riderDcSave(){try{await api('riderDc',{order:$('rdo').value,dc:$('rdv').value});alert('Rider D.C saved.');$('rdo').value='';$('rdv').value='';loadRider();loadRiderAcct()}catch(e){alert(e.message)}}
 async function loadRiderAcct(){try{const a=await api('riderAccount');$('ra1').textContent=money(a.earned);$('ra2').textContent=money(a.paid);$('ra3').textContent=money(a.bal);
  $('rpl').innerHTML=a.pays.map(x=>'<div class="cl"><span>'+esc(x.date)+(x.note?' &middot; '+esc(x.note):'')+'</span><b>'+money(x.amt)+'</b></div>').join('')}catch(e){}}
+/* ---------- rider daily cash: approve -> cash flow ---------- */
+const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function rcDays(f,t){const o=[];let d=new Date(t+'T12:00:00');const s=new Date(f+'T12:00:00');while(d>=s&&o.length<31){o.push(ymd(d));d.setDate(d.getDate()-1)}return o}
+async function loadRc(){if(!$('rct').value){const t=new Date();$('rct').value=ymd(t);t.setDate(t.getDate()-7);$('rcf').value=ymd(t)}
+ const days=rcDays($('rcf').value,$('rct').value);if(!days.length){$('rcp').innerHTML='<div class="mu">Select a correct date range (max 31 days).</div>';return}
+ $('rcp').innerHTML='<div class="mu">Loading rider reports...</div>';
+ try{const [ap,...reps]=await Promise.all([api('riderCash')].concat(days.map(d=>api('riderReport',{date:d}).catch(e=>({date:d,err:e.message})))));
+  const done={};ap.rows.forEach(x=>done[x.report]=x);const td=ymd(new Date());
+  const rows=reps.filter(r=>r.err||done[r.date]||(r.totals&&(+r.totals.delivered||+r.totals.cash)));
+  $('rcp').innerHTML=rows.map(r=>{const d=r.date;if(r.err)return '<div class="c"><b>'+esc(d)+'</b> <span class="bd">'+esc(r.err)+'</span></div>';const t=r.totals,a=done[d];
+   const head='<div class="r" style="justify-content:space-between"><b>Report '+esc(d)+(d===td?' <span class="mu">(today, abhi badal sakti hai)</span>':'')+'</b>'+(a?'<span class="bg ok" style="flex:none">Received '+esc(a.recv)+'</span>':'<span class="bg wn" style="flex:none">Pending</span>')+'</div>'+
+    '<div class="mu">Delivered '+t.delivered+' &middot; COD '+money(t.cod)+' &minus; D.C '+money(t.dc)+' &minus; online '+money(t.online)+'</div><div class="cl" style="border:0"><span>Rider cash (report)</span><b>Rs '+money(t.cash)+'</b></div>';
+   if(a)return '<div class="c">'+head+'<div class="cl" style="border:0"><span>Approved amount</span><b class="ok">Rs '+money(a.amt)+'</b></div></div>';
+   return '<div class="c" data-d="'+esc(d)+'" data-x="'+esc(JSON.stringify({expected:t.cash,delivered:t.delivered,cod:t.cod,dc:t.dc,online:t.online}))+'">'+head+
+    '<div class="r"><div><label>Amount received</label><input class="rcamt" type="number" inputmode="numeric" value="'+(+t.cash||'')+'"></div><div><label>Receiving date</label><input class="rcrd" type="date" value="'+td+'"></div></div><label>Note (optional)</label><input class="rcn">'+
+    '<button class="b" onclick="rcOk(this)">Approve &mdash; cash received</button></div>'}).join('')||'<div class="mu">Is date range mein rider ki koi delivered report nahi.</div>';
+  $('rca').innerHTML=ap.rows.slice(0,40).map(x=>'<div class="cl"><span>Report <b>'+esc(x.report)+'</b> &middot; received '+esc(x.recv)+(x.amt!==x.expected?' <span style="color:var(--wn)">(report '+money(x.expected)+')</span>':'')+(x.note?'<br><span class="mu">'+esc(x.note)+'</span>':'')+'</span><span style="flex:none"><b>'+money(x.amt)+'</b> <a href="#" data-id="'+esc(x.id)+'" onclick="rcDel(this.dataset.id);return false">Undo</a></span></div>').join('')||'<div class="mu">Abhi koi approval nahi.</div>'}
+ catch(e){$('rcp').innerHTML='<div class="bd">'+esc(e.message)+'</div>'}}
+async function rcOk(btn){const c=btn.closest('[data-d]'),d=c.dataset.d,x=JSON.parse(c.dataset.x),amt=c.querySelector('.rcamt').value,rd=c.querySelector('.rcrd').value;
+ if(!(+amt>0)){alert('Enter the amount received.');return}if(!confirm('Report '+d+': Rs '+money(amt)+' received on '+rd+'?\nYeh Cash flow mein IN ho jayega.'))return;
+ btn.disabled=true;try{await api('riderCashIn',Object.assign(x,{date:d,recv:rd,amount:amt,note:c.querySelector('.rcn').value}));loadRc()}catch(e){btn.disabled=false;alert(e.message)}}
+async function rcDel(id){if(!confirm('Undo this approval? Yeh amount Cash flow se nikal jayega.'))return;try{await api('riderCashDel',{id});loadRc()}catch(e){alert(e.message)}}
 async function rPay(){try{await api('riderPay',{amount:$('rpa').value,date:$('rpd').value,note:$('rpn').value});['rpa','rpn'].forEach(k=>$(k).value='');loadRiderAcct()}catch(e){alert(e.message)}}
 function rfp(){window.FRESH=1;const b=$('rfp');b.disabled=true;nav(window.CUR||'orders');setTimeout(()=>{window.FRESH=0;b.disabled=false},5000)}
 
