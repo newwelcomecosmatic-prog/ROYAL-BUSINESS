@@ -23,7 +23,7 @@ function partyReport_(b) {
   const ss = SpreadsheetApp.getActive(), get = (n, nc) => { const s = ss.getSheetByName(n), l = s ? s.getLastRow() : 0; return l > 1 ? s.getRange(2, 1, l - 1, nc).getValues() : []; };
   const pr = get('Parties', 2).filter(x => norm_(x[0]) === norm_(b.name))[0]; if (!pr) throw new Error('Party not found: ' + b.name);
   const party = String(pr[0]).trim(), P = norm_(party);
-  const bills = get('Bills', 8).filter(x => norm_(x[2]) === P && String(x[5] || 'ACTIVE').toUpperCase() === 'ACTIVE');
+  const bills = get('Bills', 8).filter(x => norm_(x[2]) === P && !/^(CANCELLED|PENDING|REJECTED)$/.test(String(x[5] || '').trim().toUpperCase()));
 
   if (b.kind === 'products') {
     const ids = {}; bills.forEach(x => { const d = day(x[1]); if (inR(d)) ids[String(x[0]).trim()] = { id: String(x[0]).trim(), d: d, total: +x[3] || 0, items: [] }; });
