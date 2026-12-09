@@ -169,7 +169,7 @@ function doGet() { return out_({ ok: 1 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), role = roleOf_(b.pin); if (role !== 'manager' && (ALLOW[role] || []).indexOf(b.a) < 0) throw new Error('Not allowed in this app'); const A = {
-      state: () => state_(), save: () => saveOrder_(b.o), search: () => search_(b.q), riderList: () => riderList_(), riderSet: () => riderSet_(b.orders, b.status, role), scan: () => scan_(b.code), overview: () => overview_(),
+      state: () => state_(), save: () => saveOrder_(b.o), customer: () => customer_(b.phone), search: () => search_(b.q), riderList: () => riderList_(), riderSet: () => riderSet_(b.orders, b.status, role), scan: () => scan_(b.code), overview: () => overview_(),
       sync: () => syncPostEx_(), stock: () => stock_(), stockIn: () => stockIn_(b), addProduct: () => addProduct_(b), export: () => exportXlsx_(b.from, b.to),
       parties: () => ({ rows: partyBals_() }), addParty: () => addNamed_(PT, b), partyBill: () => partyBill_(b), cancelBill: () => cancelBill_(b.id), receive: () => receive_(b), ledger: () => ledger_(b),
       vendors: () => ({ rows: vendorBals_() }), addVendor: () => addNamed_(VD, b), vendorBill: () => vendorBill_(b), batches: () => batches_(), batchNew: () => batchNew_(b), batchIssue: () => batchIssue_(b), batchReceive: () => batchReceive_(b), batchBill: () => batchBill_(b), batchDetail: () => batchDetail_(b.id), delVendorBill: () => delVendorBill_(b), vendorPay: () => vendorPay_(b), expense: () => expense_(b), delExpense: () => delExpense_(b.id), cash: () => cash_(), setCash: () => { const p = PropertiesService.getScriptProperties(); p.setProperty('OPENING_CASH', String(+b.amount || 0)); p.setProperty('CASH_START', /^\d{4}-\d{2}-\d{2}$/.test(b.from || '') ? b.from : ''); return { ok: 1 }; } };
@@ -193,9 +193,9 @@ function saveOrder_(o) {
     if (n > 1 && ds.getRange(2, 1, n - 1, 1).getValues().some(x => +x[0] === no)) throw new Error('Order ' + no + ' already exists');
     const pl = plan_(items), mv = pl.mv, warn = pl.warn;
     const d = Utilities.parseDate(o.date, TZ, 'yyyy-MM-dd'); let num = String(o.number || '').trim(); if (/^\d{10}$/.test(num)) num = '0' + num;
-    const amt = items.reduce((s, i) => s + i.q * i.r, 0), dc = +o.dc || 0, adv = +o.adv || 0, pay = amt + dc - adv, del = o.delivery === 'RIDER' ? 'RIDER' : 'POSTEX';
+    const amt = items.reduce((s, i) => s + i.q * i.r, 0), dc = +o.dc || 0, adv = +o.adv || 0, pay = amt + dc - adv, del = ['RIDER', 'LEOPARD'].indexOf(o.delivery) >= 0 ? o.delivery : 'POSTEX';
     const r = n + 1; ds.getRange(r, 4).setNumberFormat('@');
-    ds.getRange(r, 1, 1, 17).setValues([[no, d, o.name, num, o.city, pay, del === 'RIDER' ? 'Booked' : '', '', '', o.address, o.taker, items.map(i => i.p + ' x ' + i.q + ', ').join(''), amt, dc, adv, items.reduce((s, i) => s + i.u, 0), del]]);
+    ds.getRange(r, 1, 1, 17).setValues([[no, d, o.name, num, o.city, pay, del !== 'POSTEX' ? 'Booked' : '', '', '', o.address, o.taker, items.map(i => i.p + ' x ' + i.q + ', ').join(''), amt, dc, adv, items.reduce((s, i) => s + i.u, 0), del]]);
     const mo = Utilities.formatDate(d, TZ, 'MMMM'), yr = +Utilities.formatDate(d, TZ, 'yyyy'), si = sh_(IT);
     si.getRange(si.getLastRow() + 1, 1, items.length, 10).setValues(items.map(i => [no, d, mo, yr, i.p, i.q, i.r, i.q * i.r, i.ns ? 'Y' : '', i.u]));
     const ns = items.filter(i => i.ns), sp = sh_(SHOP);
@@ -203,6 +203,20 @@ function saveOrder_(o) {
     if (mv.length) sh_(MV).getRange(sh_(MV).getLastRow() + 1, 1, mv.length, 6).setValues(mv.map(m => [d, no, m.p, m.q, 'OUT', 'Bill']));
     return { orderNo: no, payable: pay, warn: warn, next: no + 1 };
   });
+}
+function customer_(phone) {   // past record of a customer by phone number (last 10 digits match, so 03xx and 923xx are the same)
+  const k = dig_(phone).slice(-10); if (k.length < 10) return { found: 0 };
+  const v = rows_(DATA, 17).filter(x => x[0] && dig_(x[3]).slice(-10) === k).sort((a, b) => b[0] - a[0]);
+  let del = 0, ret = 0, open = 0, cod = 0; const ad = {};
+  v.forEach(x => {
+    const st = String(x[6]).trim();
+    if (/return|cancel|cancal/i.test(st)) ret++; else if (/deliver(ed)?$/i.test(st) && !/out|un-?deliver|attempt/i.test(st)) { del++; cod += +x[5] || 0; } else open++;
+    const a = norm_(x[9]), key = a + '|' + norm_(x[4]);
+    if (a && !ad[key]) ad[key] = { address: a, city: norm_(x[4]), name: norm_(x[2]), last: fd(x[1]), n: 0 };
+    if (a) ad[key].n++;
+  });
+  return { found: v.length, delivered: del, returned: ret, open: open, deliveredCod: cod,
+    addresses: Object.keys(ad).map(q => ad[q]), orders: v.slice(0, 10).map(mapRow_) };
 }
 function search_(q) {
   q = String(q || '').trim(); const dq = dig_(q), lq = q.toLowerCase(); let r = rows_(DATA, 17).filter(x => x[0]);
@@ -227,7 +241,7 @@ function riderSet_(orders, status, role) {
   return locked_(() => {
     const sh = sh_(DATA), v = rows_(DATA, 17), done = [], skipped = [], now = new Date();
     v.forEach((x, i) => { const k = dig_(x[0]); if (!want[k]) return; delete want[k];
-      if (x[16] !== 'RIDER') { skipped.push(k + ' (PostEx parcel)'); return; }
+      if (x[16] !== 'RIDER' && !(x[16] === 'LEOPARD' && role !== 'rider')) { skipped.push(k + (x[16] === 'LEOPARD' ? ' (Leopard parcel)' : ' (PostEx parcel)')); return; }   // manager can also set Leopard parcels
       sh.getRange(i + 2, 7).setValue(st); sh.getRange(i + 2, 9).setValue(now); done.push(k); });
     Object.keys(want).forEach(k => skipped.push(k + ' (not found)'));
     const lg = sh_(SL); if (lg && done.length) lg.getRange(lg.getLastRow() + 1, 1, done.length, 4).setValues(done.map(k => [now, role || 'manager', Number(k), st]));

@@ -30,7 +30,7 @@ button.b.s{background:transparent;color:var(--pr);border:1px solid var(--pr)}but
 .k4{grid-template-columns:repeat(4,1fr)}@media(max-width:640px){.k4{grid-template-columns:repeat(2,1fr)}}.sc{overflow-x:auto}#vits .sh,#bits .sh{display:none}#bits .it>input:nth-child(3),#bits .am{visibility:hidden}.cl{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--bd);font-size:14px}.sm{width:auto!important;padding:3px 9px!important;margin:0!important;font-size:12px!important}.bg{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--bd);color:var(--tx)}
 .bg.ok{background:#1a7f3722;color:var(--ok)}.bg.bad{background:#c6282822;color:var(--bad)}.bg.go{background:#1F4E7822;color:var(--pr)}.bg.wn{background:#b26a0022;color:var(--wn)}
 .ok{color:var(--ok)}.bd{color:var(--bad)}.mu{color:var(--mu);font-size:12px}.pg{display:none}.pg.on{display:block}
-#lg{max-width:360px;margin:70px auto}.lw{color:var(--wn);font-size:13px;margin-top:8px}
+#lg{max-width:360px;margin:70px auto}.lw{color:var(--wn);font-size:13px;margin-top:8px}.chb{margin-top:8px;padding:10px;border:1px solid var(--bd);border-radius:8px}.chb .bg{flex:none}.cha{margin-top:6px;padding:8px;border:1px dashed var(--bd);border-radius:8px;cursor:pointer;font-size:13px}.cha:hover{border-color:var(--pr)}
 
 /* ROYAL THEME - light only, purple (from the logo) */
 :root{color-scheme:light;--bg:#F5F3FB;--cd:#FFFFFF;--tx:#241B3D;--mu:#7A7396;--pr:#6C47D9;--ok:#1B9E7E;--bad:#D6454B;--wn:#D9801A;--bd:#E9E4F7}
@@ -56,8 +56,8 @@ html.emb [onclick="logout()"]{display:none!important}
 <div><div class="c"><h2>Customer</h2>
 <div class="r"><div><label>Date</label><input id="d" type="date"></div><div><label>Order No</label><input id="no" type="number" inputmode="numeric"></div></div>
 <div class="r"><div><label>Order taker</label><input id="tk"></div><div><label>City</label><input id="ci" oninput="autoDv()"></div></div>
-<label>Customer name</label><input id="nm"><label>Phone number</label><input id="ph" inputmode="tel"><label>Address</label><input id="ad">
-<label>Delivery by</label><div class="seg"><button id="dv-POSTEX" onclick="setDv('POSTEX',1)">PostEx (tracking)</button><button id="dv-RIDER" onclick="setDv('RIDER',1)">Rider (Lahore)</button></div></div>
+<label>Customer name</label><input id="nm"><label>Phone number</label><input id="ph" inputmode="tel" oninput="custQ()"><div id="ch"></div><label>Address</label><input id="ad">
+<label>Delivery by</label><div class="seg"><button id="dv-POSTEX" onclick="setDv('POSTEX',1)">PostEx (tracking)</button><button id="dv-RIDER" onclick="setDv('RIDER',1)">Rider (Lahore)</button><button id="dv-LEOPARD" onclick="setDv('LEOPARD',1)">Leopard</button></div></div>
 <div class="c" id="rs" hidden><div id="m"></div></div></div>
 <div><div class="c"><h2>Items</h2><div id="its"></div><datalist id="pl"></datalist>
 <button class="b s" onclick="addRow('its',1)">+ Add item</button>
@@ -155,8 +155,17 @@ function init(s){$('lg').hidden=true;$('ap').hidden=false;$('nv').innerHTML=PG.m
  $('d').value=s.today;$('f').value=s.today.slice(0,8)+'01';$('e').value=s.today;$('no').value=s.next;$('tk').value=s.taker;$('dc').value=s.dc;
  ['d','pd','vd','bd','bnd','bid','brd','bbd','cxd','ed','sd','rpd'].forEach(k=>$(k).value=s.today);kpi(s.kpi);setDv('POSTEX');resetItems();setRk('ONLINE');addRow('pits',0);addRow('pits',0);for(let i=0;i<3;i++)addRow('bits',0);loadStock();loadBals('party');loadBals('vendor');loadPend();nav('bill')}
 function kpi(k){$('k1').textContent=k.today;$('k2').textContent=k.cod;$('k3').textContent=k.open}
-function setDv(v,man){dv=v;if(man)dvMan=1;['POSTEX','RIDER'].forEach(x=>$('dv-'+x).classList.toggle('on',x===v))}
+function setDv(v,man){dv=v;if(man)dvMan=1;['POSTEX','RIDER','LEOPARD'].forEach(x=>$('dv-'+x).classList.toggle('on',x===v))}
 function autoDv(){if(!dvMan)setDv(/lahore/i.test($('ci').value)?'RIDER':'POSTEX')}
+const dvName=d=>d==='RIDER'?'Rider':d==='LEOPARD'?'Leopard':'PostEx';
+let chT=0,chQ='',chA=[];function custQ(){clearTimeout(chT);const k=$('ph').value.replace(/\D/g,'').slice(-10);if(k.length<10){chQ='';$('ch').innerHTML='';return}if(k===chQ)return;chT=setTimeout(()=>custLoad(k),400)}
+async function custLoad(k){chQ=k;$('ch').innerHTML='<div class="mu" style="margin-top:6px">Checking old record...</div>';let r;try{r=await api('customer',{phone:k})}catch(e){$('ch').innerHTML='<div class="bd" style="margin-top:6px">'+esc(e.message)+'</div>';return}
+ if(chQ!==k)return;if(!r.found){$('ch').innerHTML='<div class="mu" style="margin-top:6px">New customer (no old order).</div>';return}chA=r.addresses;
+ $('ch').innerHTML='<div class="chb"><div><b>Old customer: '+r.found+' order'+(r.found>1?'s':'')+'</b></div><div class="r" style="margin:6px 0"><span class="bg ok">Delivered '+r.delivered+'</span><span class="bg bad">Returned '+r.returned+'</span><span class="bg wn">In process '+r.open+'</span></div>'+
+  (r.returned?'<div class="lw" style="margin-top:0">&#9888; This customer has returned '+r.returned+' parcel'+(r.returned>1?'s':'')+'.</div>':'')+
+  '<div class="mu" style="margin-top:6px">Addresses used (tap to fill):</div>'+chA.map((a,i)=>'<div class="cha" onclick="custUse('+i+')"><b>'+esc(a.name)+'</b> &middot; '+esc(a.city)+'<br>'+esc(a.address)+'<br><span class="mu">'+a.n+' order'+(a.n>1?'s':'')+' &middot; last '+esc(a.last)+'</span></div>').join('')+
+  '<details style="margin-top:6px"><summary class="mu" style="cursor:pointer">Last '+r.orders.length+' orders</summary><table class="tb"><tbody>'+r.orders.map(x=>'<tr><td><b>#'+x.no+'</b><br><span class="mu">'+esc(x.date)+' &middot; '+dvName(x.delivery)+'</span></td><td>'+esc(String(x.items||'').replace(/,\s*$/,''))+'</td><td>'+x.cod+'</td><td>'+badge(x.status)+'</td></tr>').join('')+'</tbody></table></details></div>'}
+function custUse(i){const a=chA[i];if(!a)return;$('nm').value=a.name;$('ci').value=a.city;$('ad').value=a.address;autoDv()}
 function resetItems(){$('its').innerHTML='';for(let i=0;i<3;i++)addRow('its',1);calc()}
 function addRow(box,auto){const r=document.createElement('div');r.className='it';const f=box==='its'?calc:box==='pits'?calcP:()=>{};const ln=box==='its'||box==='pits'?'pl':'spl';
  r.innerHTML='<input list="'+ln+'" placeholder="Product"><input type="number" inputmode="decimal" value="1"><input type="number" inputmode="numeric" placeholder="Price"><span class="am">0</span><button class="x" title="Remove">&times;</button><label class="sh"><input type="checkbox"> Shop item (not in stock)</label>';
@@ -174,11 +183,11 @@ async function save(){const it=rows('its').filter(i=>i.p&&i.q>0);
   address:$('ad').value.trim().toUpperCase(),dc:$('dc').value,adv:$('av').value,delivery:dv,items:it.map(i=>({p:i.p,q:i.q,r:i.r,ns:i.ns}))};
  try{const r=await api('save',{o});$('rs').hidden=false;
   $('m').innerHTML='<span class="ok">&#10003; Order #'+r.orderNo+' saved</span> (payable Rs '+r.payable+')'+(r.warn.length?'<div class="lw">Low stock: '+r.warn.map(esc).join('; ')+'</div>':'');
-  $('no').value=r.next;['ci','nm','ph','ad','av'].forEach(k=>$(k).value='');dvMan=0;setDv('POSTEX');resetItems()}
+  $('no').value=r.next;['ci','nm','ph','ad','av'].forEach(k=>$(k).value='');$('ch').innerHTML='';dvMan=0;setDv('POSTEX');resetItems()}
  catch(e){alert(e.message)}$('sv').disabled=false}
 async function loadOrders(){try{const [s,r]=await Promise.all([api('state'),api('search',{q:$('q').value})]);kpi(s.kpi);ords=r.rows;
  const st=[...new Set(ords.map(x=>x.status||''))].filter(Boolean).sort();$('sf').innerHTML='<option value="">All status</option>'+st.map(x=>'<option>'+esc(x)+'</option>').join('');renderOrders()}catch(e){alert(e.message)}}
-function renderOrders(){const f=$('sf').value;$('ob').innerHTML=ords.filter(x=>!f||x.status===f).map(x=>'<tr><td><b>#'+x.no+'</b><br><span class="mu">'+esc(x.date)+' &middot; '+(x.delivery==='RIDER'?'Rider':'PostEx')+'</span></td><td>'+esc(x.name)+'<br><span class="mu">'+esc(x.phone)+'</span></td><td>'+esc(x.city)+'</td><td>'+x.cod+'</td><td>'+badge(x.status)+'<br><span class="mu">'+esc(x.synced)+'</span></td><td>'+esc(x.tracking)+'</td></tr>').join('')||'<tr><td colspan="6" class="mu">No orders found.</td></tr>'}
+function renderOrders(){const f=$('sf').value;$('ob').innerHTML=ords.filter(x=>!f||x.status===f).map(x=>'<tr><td><b>#'+x.no+'</b><br><span class="mu">'+esc(x.date)+' &middot; '+dvName(x.delivery)+'</span></td><td>'+esc(x.name)+'<br><span class="mu">'+esc(x.phone)+'</span></td><td>'+esc(x.city)+'</td><td>'+x.cod+'</td><td>'+badge(x.status)+'<br><span class="mu">'+esc(x.synced)+'</span></td><td>'+esc(x.tracking)+'</td></tr>').join('')||'<tr><td colspan="6" class="mu">No orders found.</td></tr>'}
 async function syncNow(){$('sy').disabled=true;$('sm').textContent='Syncing with PostEx...';
  try{const r=await api('sync');$('sm').textContent='Tracking found: '+r.tracked+' | Status updated: '+r.updated+(r.diag?' | '+r.diag:'');loadOrders()}catch(e){$('sm').textContent=e.message}$('sy').disabled=false}
 async function loadRider(){try{const r=await api('riderList');$('rst').innerHTML=r.statuses.map(s=>'<option>'+s+'</option>').join('');$('ra').checked=false;

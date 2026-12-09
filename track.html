@@ -98,7 +98,7 @@ function card(x){const any=(x.hls||[]).length>0;
  '<div style="margin:8px 0">'+esc(x.items)+'</div><div class="cl"><span>Amount + D.C &minus; Advance</span><span>'+money(x.amount)+' + '+money(x.dc)+' &minus; '+money(x.adv)+'</span></div>'+
  '<div class="cl"><b>COD</b><b>'+money(x.cod)+'</b></div><div class="cl"><span>Tracking</span><span>'+(esc(x.tracking)||'-')+'</span></div>'+pxLine(x)+(x.tracking&&x.delivery!=='RIDER'?'<div class="pxh" data-t="'+esc(x.tracking)+'"><span class="mu">Loading PostEx tracking...</span></div>':'')+
  (x.remarks?'<div class="mu">Rider remarks: '+esc(x.remarks)+'</div>':'')+hsBlock(x)+
- '<div class="mu" style="margin-top:6px">'+esc(x.date)+' &middot; '+(x.delivery==='RIDER'?'Rider (Lahore)':'PostEx')+' &middot; updated '+esc(x.synced||'-')+'</div>'+
+ '<div class="mu" style="margin-top:6px">'+esc(x.date)+' &middot; '+(x.delivery==='RIDER'?'Rider (Lahore)':x.delivery==='LEOPARD'?'Leopard':'PostEx')+' &middot; updated '+esc(x.synced||'-')+'</div>'+
  '<a class="b wa" target="_blank" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'">Send WhatsApp message</a></div>'}
 const cards=a=>a.map(row).join('')||'<div class="c mu">Nothing here.</div>';
 async function go(){const q=$('q').value.trim();if(!q){searched=false;tab('s');return}try{const r=await api('search',{q});sres=r.rows;HLS=Object.assign(HLS,r.hlSet||{});searched=true;tab('s')}catch(e){alert(e.message)}}
