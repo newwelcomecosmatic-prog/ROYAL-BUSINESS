@@ -6,6 +6,7 @@
 :root{color-scheme:light;--bg:#F5F3FB;--cd:#fff;--tx:#241B3D;--mu:#7A7396;--pr:#6C47D9;--pr2:#4C2FB0;--ok:#16936F;--bad:#D6454B;--wn:#D9801A;--bd:#ECE7F8;--sh:0 6px 20px rgba(76,47,176,.08)}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:#F5F3FB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%236C47D9' stroke-width='1.6' opacity='.08' stroke-linejoin='round'%3E%3Cpath d='M40 28a10 10 0 0110 10c0 8-10 18-10 18s-10-10-10-18a10 10 0 0110-10z'/%3E%3Ccircle cx='40' cy='38' r='3.5'/%3E%3Cpath d='M104 104l14-6 14 6v14l-14 6-14-6z M104 104l14 6 14-6 M118 110v14'/%3E%3Cpath d='M128 30h12M134 24v12'/%3E%3C/g%3E%3C/svg%3E")!important}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(520px 340px at 0% 0%,#E9E0FF,transparent 70%),radial-gradient(480px 380px at 100% 40%,#E0ECFF,transparent 70%)}
 button{font:inherit;cursor:pointer}
 input,select{width:100%;padding:10px 12px;border:1px solid #E2DBF5;border-radius:10px;background:#FAF8FF;color:var(--tx);font:inherit}
@@ -20,6 +21,7 @@ header{position:sticky;top:0;z-index:6;background:linear-gradient(135deg,#8A6CF0
 .hd .tt{margin-right:auto;line-height:1.1}.hd .tt b{font-size:17px;display:block}.hd .tt small{opacity:.8;font-size:11.5px}
 .hb{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:600}
 .hb:disabled{opacity:.5}
+header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 90' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='none' stroke='white' stroke-linecap='round'%3E%3Cpath d='M0 70C70 20 130 95 210 45S350 5 420 40' stroke-width='12' opacity='.14'/%3E%3Cpath d='M0 85C90 40 150 100 240 60S370 30 420 70' stroke-width='6' opacity='.12'/%3E%3C/g%3E%3Cg fill='white' opacity='.24'%3E%3Cpath d='M330 8a9 9 0 019 9c0 7-9 16-9 16s-9-9-9-16a9 9 0 019-9z'/%3E%3Crect x='258' y='52' width='16' height='13' rx='2'/%3E%3Cpath d='M384 48a7 7 0 017 7c0 5-7 12-7 12s-7-7-7-12a7 7 0 017-7z'/%3E%3C/g%3E%3C/svg%3E") no-repeat right center/cover,linear-gradient(135deg,#8A6CF0,#4C2FB0)!important;box-shadow:0 4px 18px rgba(76,47,176,.28)}
 nav{max-width:1200px;margin:auto;display:flex;gap:4px;padding:0 12px 8px;overflow-x:auto}
 nav button{flex:none;background:transparent;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;opacity:.85;display:flex;align-items:center;gap:6px}
 nav button.on{background:#fff;color:var(--pr2);opacity:1}
@@ -78,12 +80,12 @@ html.emb .lo{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script></head><body>
 
-<div id="lg" class="c"><img src="logo.png" alt=""><h2>Royal CEO</h2><div class="mu">Enter your PIN</div>
+<div id="lg" class="c"><h2>Royal CEO</h2><div class="mu">Enter your PIN</div>
 <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
 <button class="btn" style="width:100%" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:10px"></div></div>
 
 <div id="ap" hidden>
-<header><div class="hd"><img src="logo.png" alt=""><div class="tt"><b>Royal CEO</b><small>View only</small></div>
+<header><div class="hd"><div class="tt"><b>Royal CEO (view only)</b></div>
 <button class="hb" id="rfp" onclick="rfp()" title="Get the latest data">&#8635; <span>Refresh</span></button><button class="hb lo" onclick="logout()">Log out</button></div>
 <nav id="nv"></nav></header>
 <main>
