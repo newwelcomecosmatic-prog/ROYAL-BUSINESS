@@ -69,6 +69,7 @@ main{max-width:1200px;margin:auto;padding:16px}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
 @media(max-width:640px){.sum{grid-template-columns:repeat(2,1fr)}}
 .sum div{background:#FAF8FF;border:1px solid var(--bd);border-radius:12px;padding:10px}.sum small{display:block;color:var(--mu);font-size:12px}.sum b{font-size:16px}
+.rci{border-bottom:1px solid #F3F0FB}.rci .li{border:0}.rci .nm{white-space:normal}.rci .bg{white-space:normal}.rci.on{background:#FCFBFF;border-radius:12px}.rcd{padding:4px 10px 14px}.li .av{font-size:15px}
 .empty{color:var(--mu);text-align:center;padding:30px 10px}
 .back{display:none}@media(max-width:899px){.back{display:inline-block}}
 .rl{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-top:12px}
@@ -94,6 +95,8 @@ html.emb .lo{display:none!important}
 <div class="pg" id="p-ov">
 <div class="kp"><div class="ac"><small>Cash in hand</small><b id="o1">-</b></div><div><small>Parties owe us</small><b id="o2" class="bd">-</b></div><div><small>We owe vendors</small><b id="o3" class="wn">-</b></div><div><small>This month cash in / out</small><b id="o4" class="sm">-</b></div></div>
 <div class="kp"><div><small>Orders today</small><b id="o5">-</b></div><div><small>COD today</small><b id="o6">-</b></div><div><small>Orders this month</small><b id="o7">-</b></div><div><small>COD this month</small><b id="o8">-</b></div></div>
+<div class="c" id="rcc"><div class="ch"><h2>Rider reports (pending)</h2><span class="mu">Not approved by the manager yet</span></div><div id="rcl"><div class="ld">Loading...</div></div></div>
+<div class="c"><div class="ch"><h2>Low stock (5 or less)</h2><button class="btn s" onclick="nav('stock')">All stock</button></div><div id="o10" class="half"></div></div>
 </div>
 
 <!-- PARTIES / VENDORS (same layout) -->
@@ -125,7 +128,7 @@ html.emb .lo{display:none!important}
 <datalist id="ptl"></datalist><datalist id="vtl"></datalist>
 <script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script>
 <script>
-let pin='',ords=[],stk=[],bals={party:[],vendor:[]},cur={party:'',vendor:''},lastRep=null;const $=i=>document.getElementById(i);
+let pin='',stk=[],bals={party:[],vendor:[]},cur={party:'',vendor:''},lastRep=null;const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money=n=>Math.round(Number(n||0)).toLocaleString('en-US');
 const IC={ov:'<path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/>',orders:'<path d="M20 7l-8-4-8 4v10l8 4 8-4zM12 11L4 7m8 4l8-4m-8 4v10"/>',party:'<path d="M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0"/>',vendor:'<path d="M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6M3 9h18"/>',stock:'<path d="M4 7h16v13H4zM8 7V4h8v3M9 12h6"/>',cash:'<path d="M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6z"/>',rep:'<path d="M6 3h9l4 4v14H6zM9 12h6M9 16h6M9 8h3"/>'};
@@ -142,17 +145,38 @@ async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';
 function logout(){try{sessionStorage.removeItem('pin')}catch(e){}location.reload()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;
  $('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[x[0]]+'</svg>'+x[1]+'</button>').join('');
- const t=s.today||new Date().toISOString().slice(0,10);$('f').value=t.slice(0,8)+'01';$('e').value=t;showOv(s);nav('ov',1)}
+ const t=s.today||new Date().toISOString().slice(0,10);$('f').value=t.slice(0,8)+'01';$('e').value=t;showOv(s);nav('ov',1);loadRc()}
 function nav(p,noLoad){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});window.scrollTo(0,0);
- if(noLoad)return;if(p==='ov')loadOv();if(p==='stock')loadStock();if(p==='party'||p==='vendor')loadBals(p);if(p==='cash')loadCash();
+ if(noLoad)return;if(p==='ov'){loadOv();loadRc()}if(p==='stock')loadStock();if(p==='party'||p==='vendor')loadBals(p);if(p==='cash')loadCash();
  if(p==='rep'){if(!$('rlist').innerHTML)repRows();loadBals('party');loadBals('vendor')}}
 function rfp(){window.FRESH=1;const b=$('rfp');b.disabled=true;nav(window.CUR||'ov');if(cur[window.CUR])openKhata(window.CUR,cur[window.CUR]);setTimeout(()=>{window.FRESH=0;b.disabled=false},5000)}
 
 /* overview */
 async function loadOv(){try{showOv(await api('overview'))}catch(e){alert(e.message)}}
 function showOv(o){$('o1').textContent=money(o.inHand);$('o2').textContent=money(o.receivable);$('o3').textContent=money(o.payable);$('o4').textContent=money(o.cashIn)+' / '+money(o.cashOut);
- $('o5').textContent=o.tn;$('o6').textContent=money(o.tc);$('o7').textContent=o.mn;$('o8').textContent=money(o.mc);}
+ $('o5').textContent=o.tn;$('o6').textContent=money(o.tc);$('o7').textContent=o.mn;$('o8').textContent=money(o.mc);
+ const l=o.low||[],h=Math.ceil(l.length/2),col=a=>'<div>'+a.map(x=>'<div class="cl"><span>'+esc(x.n)+'</span><span class="bg '+(x.stock<=0?'bad':'wn')+'">'+x.stock+'</span></div>').join('')+'</div>';
+ $('o10').innerHTML=l.length?col(l.slice(0,h))+col(l.slice(h)):'<div class="mu">Nothing low. All products have more than 5 in stock.</div>'}
 
+
+/* rider pending reports (CEO receives, manager gives final approval) */
+let rcs=[],rcOpen='';
+async function loadRc(){try{rcs=(await api('ceoRiderPending')).rows;renderRc()}catch(e){$('rcl').innerHTML='<div class="mu bd">'+esc(e.message)+'</div>'}}
+function rcBadge(x){return x.ceo?'<span class="bg go">Received '+money(x.ceo.amt)+' &middot; manager approval pending</span>':'<span class="bg wn">Pending</span>'}
+function renderRc(){$('rcl').innerHTML=rcs.map(x=>{const t=x.totals,o=rcOpen===x.date;
+ return '<div class="rci'+(o?' on':'')+'"><div class="li" data-d="'+esc(x.date)+'" onclick="rcToggle(this.dataset.d)"><span class="av">&#128757;</span><span class="nm">Report '+esc(x.date)+(x.today?' <span class="mu">(today)</span>':'')+'<br><span class="mu">Delivered '+t.delivered+' &middot; </span>'+rcBadge(x)+'</span><b>Rs '+money(t.cash)+'</b></div>'+(o?rcDetail(x):'')+'</div>'}).join('')||'<div class="mu">No pending rider report. Everything is approved by the manager.</div>'}
+function rcToggle(d){rcOpen=rcOpen===d?'':d;renderRc()}
+function rcDetail(x){const t=x.totals,td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ const grp=(s,l)=>{const r=x.rows.filter(y=>y.status===s);return r.length?'<h3 style="margin:14px 0 4px">'+l+' ('+r.length+')</h3><table class="tb"><tbody>'+r.map(y=>'<tr><td>#'+esc(y.no)+' '+esc(y.name)+'<br><span class="mu">'+(s==='Delivered'?'D.C '+money(y.dc)+(y.online?' &middot; online '+money(y.online):''):esc(y.remarks))+'</span></td><td class="n"><b>'+money(y.cod)+'</b></td></tr>').join('')+'</tbody></table>':''};
+ return '<div class="rcd"><div class="sum"><div><small>Picked up</small><b>'+(t.picked||0)+'</b></div><div><small>Delivered</small><b>'+(t.delivered||0)+'</b></div><div><small>Returned</small><b>'+(t.returned||0)+'</b></div><div><small>Pending</small><b>'+(t.pending||0)+'</b></div></div>'+
+ '<div class="cl"><span>Total COD of delivered parcels</span><b>'+money(t.cod)+'</b></div><div class="cl"><span>&minus; Rider D.C</span><b>'+money(t.dc)+'</b></div><div class="cl"><span>&minus; Online payments</span><b>'+money(t.online)+'</b></div><div class="cl"><span><b>Cash rider gives</b></span><b class="ok">Rs '+money(t.cash)+'</b></div>'+
+ grp('Delivered','Delivered')+grp('Returned','Returned')+grp('Pending','Pending')+
+ (x.ceo?'<p class="mu" style="margin-top:12px">You received Rs '+money(x.ceo.amt)+' on '+esc(x.ceo.recv)+(x.ceo.note?' ('+esc(x.ceo.note)+')':'')+'. Final approval is with the manager; it goes into Cash flow after that.</p>':
+ '<div class="r" style="margin-top:14px"><div><label>Amount received</label><input id="rca" type="number" inputmode="numeric" value="'+(+t.cash||'')+'"></div><div><label>Receiving date</label><input id="rcd" type="date" value="'+td+'"></div></div><label style="margin-top:8px">Note (optional)</label><input id="rcn">'+
+ '<button class="btn" style="width:100%;margin-top:10px" data-d="'+esc(x.date)+'" onclick="rcRecv(this)">Receive</button><p class="mu">Final approval is done by the manager. Cash flow is updated only after the manager approves.</p>')+'</div>'}
+async function rcRecv(btn){const d=btn.dataset.d,x=rcs.find(r=>r.date===d),amt=$('rca').value;if(!(+amt>0)){alert('Enter the amount received.');return}
+ if(!confirm('Report '+d+': Rs '+money(amt)+' received?\nManager will give the final approval.'))return;btn.disabled=true;
+ try{await api('ceoRiderRecv',{date:d,recv:$('rcd').value,amount:amt,expected:x.totals.cash,note:$('rcn').value});window.FRESH=1;await loadRc();window.FRESH=0}catch(e){btn.disabled=false;alert(e.message)}}
 
 /* parties + vendors */
 async function loadBals(t){try{bals[t]=(await api(t==='party'?'parties':'vendors')).rows;$(t==='party'?'ptl':'vtl').innerHTML=bals[t].map(x=>'<option value="'+esc(x.n)+'">').join('');renderBals(t)}catch(e){alert(e.message)}}
