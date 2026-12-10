@@ -16,7 +16,7 @@ main{max-width:1150px;margin:auto;padding:14px}
 .c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}.g .c:last-child{margin-bottom:0}
 h2{margin:0 0 8px;font-size:16px}label{font-size:12px;color:var(--mu);display:block;margin:9px 0 3px}
 input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
-.r{display:flex;gap:8px}.r>div{flex:1;min-width:0}
+.r{display:flex;gap:8px}.r>div{flex:1;min-width:0}.avr input{margin:0}
 button.b{background:var(--pr);color:#fff;border:0;border-radius:9px;padding:11px 14px;font-size:15px;font-weight:600;width:100%;margin-top:10px;cursor:pointer}
 button.b.s{background:transparent;color:var(--pr);border:1px solid var(--pr)}button:disabled{opacity:.5}
 .seg{display:flex;gap:6px;margin-top:4px}.seg button{flex:1;padding:9px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;cursor:pointer}.seg button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
@@ -70,7 +70,7 @@ html.emb [onclick="logout()"]{display:none!important}
 <div><div class="c"><h2>Items</h2><div id="its"></div><datalist id="pl"></datalist>
 <button class="b s" onclick="addRow('its',1)">+ Add item</button>
 <div class="r"><div><label>Delivery charges</label><input id="dc" type="number" inputmode="numeric" oninput="calc()"></div><div><label>Advance</label><input id="av" type="number" inputmode="numeric" oninput="calc()"></div></div>
-<div class="t" style="margin-top:10px"><span>Items total</span><span id="s1">0</span></div><div class="t"><span>+ Delivery charges</span><span id="s3">0</span></div><div class="t"><span>&minus; Advance</span><span id="s4">0</span></div><div class="t"><b>COD amount</b><b id="s2">0</b></div><div class="mu">COD = Amount + D.C &minus; Advance. Advance is added to Cash flow (Customer advance) on the bill date.</div>
+<div class="t" style="margin-top:10px"><span>Items total</span><span id="s1">0</span></div><div class="t"><span>+ Delivery charges</span><span id="s3">0</span></div><div class="t"><span>&minus; Advance</span><span id="s4">0</span></div><div class="t"><b>COD amount</b><b id="s2">0</b></div><div class="mu">COD = Amount + D.C &minus; Advance. The advance goes to Cash &gt; Advance approvals and is added to Cash flow after you approve it.</div>
 <button class="b" id="sv" onclick="save()">Save bill</button></div></div></div></div>
 <div class="pg" id="p-orders"><div class="k"><div><small>Orders today</small><b id="k1">0</b></div><div><small>COD today (Rs)</small><b id="k2">0</b></div><div><small>Open parcels</small><b id="k3">0</b></div></div>
 <div class="c"><div class="r"><div style="flex:3"><input id="q" placeholder="Search order no, phone, tracking or name" onkeydown="if(event.key==='Enter')loadOrders()"></div><div><select id="sf" onchange="renderOrders()"><option value="">All status</option></select></div></div>
@@ -135,6 +135,7 @@ html.emb [onclick="logout()"]{display:none!important}
 <div class="c sc" id="lgr-vendor" hidden></div></div></div></div>
 <div class="pg" id="p-cash"><div class="k k4"><div><small>Cash in hand</small><b id="c1">0</b></div><div><small>Today in / out</small><b id="c2">0</b></div><div><small>Month in</small><b id="c3">0</b></div><div><small>Month out</small><b id="c4">0</b></div></div>
 <div class="g"><div>
+<div class="c sc" id="avc"><h2>Advance approvals <span id="avn" class="mu"></span></h2><p class="mu" style="margin-top:0">Customer advance from Online Bill. Approve when it has reached the team account; then it is added to Cash flow.</p><div id="avp"><div class="mu">Loading...</div></div><details style="margin-top:10px"><summary class="mu" style="cursor:pointer">Approved advances</summary><table class="tb"><tbody id="ava"></tbody></table></details></div>
 <div class="c"><h2>Receive payment</h2><div class="seg"><button id="rk-ONLINE" onclick="setRk('ONLINE')">Online weekly payment</button><button id="rk-PARTY" onclick="setRk('PARTY')">Party payment</button></div>
 <label id="cxl">Source</label><input id="cxn"><div class="r"><div><label>Amount</label><input id="cxa" type="number" inputmode="numeric"></div><div><label>Date</label><input id="cxd" type="date"></div></div>
 <label>Note</label><input id="cxt"><button class="b" onclick="recv()">Record payment</button><div id="cxm" style="margin-top:8px;font-size:14px"></div></div>
@@ -170,7 +171,7 @@ function freshState(s,o){kpi(s.kpi);$('pl').innerHTML=s.products.map(p=>{pr[p.n.
  if($('no').value===String(o.next))$('no').value=s.next;if($('tk').value===String(o.taker))$('tk').value=s.taker;if($('dc').value===String(o.dc))$('dc').value=s.dc}
 function logout(){try{sessionStorage.removeItem('pin')}catch(e){}RWLoad.snapClear();location.reload()}
 function nav(p){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});
- if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash')loadCash();if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
+ if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash'){loadCash();loadAdv()}if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;$('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')">'+x[1]+'</button>').join('');
  $('pl').innerHTML=s.products.map(p=>{pr[p.n.toUpperCase()]=p.p;return '<option value="'+esc(p.n)+'">'}).join('');
  $('d').value=s.today;$('f').value=s.today.slice(0,8)+'01';$('e').value=s.today;$('no').value=s.next;$('tk').value=s.taker;$('dc').value=s.dc;
@@ -310,6 +311,13 @@ async function loadCash(){try{const c=await api('cash');$('c1').textContent=mone
  $('cbi').innerHTML=cl(c.month.inCats);$('cbo').innerHTML=cl(c.month.outCats);$('ctl').innerHTML=c.cats.map(x=>'<option value="'+esc(x)+'">').join('');
  $('cel').innerHTML=c.exp.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.cat)+'<br><span class="mu">'+esc(x.note)+'</span></td><td>'+money(x.amt)+'</td><td><button class="b s sm" data-id="'+esc(x.id)+'" onclick="delExp(this.dataset.id)">Delete</button></td></tr>').join('')||'<tr><td class="mu">No expenses yet.</td></tr>';
  $('cpl').innerHTML=c.pays.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.name)+'<br><span class="mu">'+(x.kind==='ONLINE'?'Online weekly':'Party')+(x.note?' &middot; '+esc(x.note):'')+'</span></td><td>'+money(x.amt)+'</td></tr>').join('')||'<tr><td class="mu">No payments yet.</td></tr>'}catch(e){alert(e.message)}}
+async function loadAdv(){try{const a=await api('advList');$('avn').textContent=a.pending.length?'('+a.pending.length+' pending)':'';
+ $('avp').innerHTML=a.pending.map(x=>'<div class="avr" style="border-bottom:1px solid var(--bd);padding:8px 0"><div class="r" style="align-items:center;flex-wrap:wrap"><div style="flex:1 1 100%"><b>#'+esc(x.no)+'</b> '+esc(x.name)+'<br><span class="mu">'+esc(x.date)+' &middot; '+esc(x.phone)+' &middot; Advance '+money(x.adv)+'</span></div><div><input class="ava" type="number" inputmode="numeric" value="'+x.adv+'" title="Amount received"></div><div><input class="avd" type="date" value="'+esc(avToday())+'" title="Received date"></div><div><button class="b sm" data-no="'+esc(x.no)+'" onclick="advOk(this)">Approve</button></div></div></div>').join('')||'<div class="mu">No pending advance.</div>';
+ $('ava').innerHTML=a.approved.map(x=>'<tr><td>'+esc(x.recv)+'</td><td>#'+esc(x.no)+' '+esc(x.name)+(x.adv&&x.adv!==x.amt?'<br><span class="mu">Bill advance '+money(x.adv)+'</span>':'')+'</td><td>'+money(x.amt)+'</td><td><button class="b s sm" data-id="'+esc(x.id)+'" onclick="advUndo(this.dataset.id)">Undo</button></td></tr>').join('')||'<tr><td class="mu">None yet.</td></tr>'}catch(e){$('avp').innerHTML='<div class="mu bd">'+esc(e.message)+'</div>'}}
+function avToday(){const d=new Date(Date.now()+5*36e5);return d.toISOString().slice(0,10)}
+async function advOk(btn){const c=btn.closest('.avr'),amt=c.querySelector('.ava').value,rd=c.querySelector('.avd').value;if(!confirm('Approve advance '+money(amt)+' of order #'+btn.dataset.no+'? It will be added to Cash flow on '+rd+'.'))return;
+ btn.disabled=true;try{await api('advApprove',{no:btn.dataset.no,amount:amt,recv:rd});loadAdv();loadCash()}catch(e){btn.disabled=false;alert(e.message)}}
+async function advUndo(id){if(confirm('Undo this approval? The advance goes back to pending and leaves Cash flow.')){try{await api('advUndo',{id});loadAdv();loadCash()}catch(e){alert(e.message)}}}
 async function addExp(){try{await api('expense',{cat:$('ec').value,amount:$('ea').value,date:$('ed').value,note:$('et').value});['ec','ea','et'].forEach(k=>$(k).value='');loadCash()}catch(e){alert(e.message)}}
 async function delExp(id){if(confirm('Delete this expense?')){try{await api('delExpense',{id});loadCash()}catch(e){alert(e.message)}}}
 async function setOc(){try{await api('setCash',{amount:$('oc').value,from:$('ocd').value});loadCash()}catch(e){alert(e.message)}}

@@ -410,9 +410,9 @@ function expense_(b) {
   return locked_(() => { const s = sh_(EX); s.getRange(s.getLastRow() + 1, 1, 1, 6).setValues([[pd_(b.date), cat, amt, b.note || '', nextId_(EX, 'E', 4), 'App']]); return { ok: 1 }; });
 }
 function delExpense_(id) { return locked_(() => { const i = rows_(EX, 6).findIndex(x => x[4] === id); if (i >= 0) sh_(EX).deleteRow(i + 2); return { ok: 1 }; }); }
-function cashRows_() {   // every cash movement. Online bills add NO cash except the customer's advance; their COD comes in as weekly ONLINE receipts
+function cashRows_() {   // every cash movement. Online bills add NO cash; their COD comes in as weekly ONLINE receipts, the advance only after the manager approves it
   const r = [];
-  rows_(DATA, 15).forEach(x => { if (x[0] && +x[14] > 0) r.push({ d: fd(x[1]), io: 'IN', cat: 'Customer advance', amt: +x[14] }); });
+  advCashRows_().forEach(x => r.push(x));   // customer advances the manager approved (apps-script/AdvanceApproval.gs)
   rows_(BL, 8).forEach(x => { if (x[5] !== 'CANCELLED' && +x[4]) r.push({ d: fd(x[1]), io: 'IN', cat: 'Party bill cash', amt: +x[4] }); });
   rows_(PY, 8).forEach(x => r.push({ d: fd(x[0]), io: 'IN', cat: x[6] === 'ONLINE' ? 'Online weekly payments' : 'Party payments', amt: +x[2] || 0 }));
   rows_(VP, 7).forEach(x => r.push({ d: fd(x[0]), io: 'OUT', cat: 'Vendor payments', amt: +x[2] || 0 }));

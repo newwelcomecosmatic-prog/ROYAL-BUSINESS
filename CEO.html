@@ -95,6 +95,7 @@ html.emb .lo{display:none!important}
 <div class="pg" id="p-ov">
 <div class="kp"><div class="ac"><small>Cash in hand</small><b id="o1">-</b></div><div><small>Parties owe us</small><b id="o2" class="bd">-</b></div><div><small>We owe vendors</small><b id="o3" class="wn">-</b></div><div><small>This month cash in / out</small><b id="o4" class="sm">-</b></div></div>
 <div class="kp"><div><small>Orders today</small><b id="o5">-</b></div><div><small>COD today</small><b id="o6">-</b></div><div><small>Orders this month</small><b id="o7">-</b></div><div><small>COD this month</small><b id="o8">-</b></div></div>
+<div class="c" id="avc"><div class="ch"><h2>Today advance</h2><span class="mu" id="avs"></span></div><div class="kp" style="margin-bottom:8px"><div><small>Advance today</small><b id="av1">-</b></div><div><small>Approved</small><b id="av2" class="ok">-</b></div><div><small>Pending</small><b id="av3" class="wn">-</b></div><div><small>Orders with advance</small><b id="av4">-</b></div></div><div id="avl"></div></div>
 <div class="c" id="rcc"><div class="ch"><h2>Rider reports (pending)</h2><span class="mu">Not approved by the manager yet</span></div><div id="rcl"><div class="ld">Loading...</div></div></div>
 <div class="c"><div class="ch"><h2>Low stock (5 or less)</h2><button class="btn s" onclick="nav('stock')">All stock</button></div><div id="o10" class="half"></div></div>
 </div>
@@ -157,10 +158,14 @@ function rfp(){window.FRESH=1;const b=$('rfp');b.disabled=true;nav(window.CUR||'
 /* overview */
 async function loadOv(){try{const s=await api('overview');RWLoad.snapSet('ceo_ov',s);showOv(s)}catch(e){alert(e.message)}}
 function showOv(o){$('o1').textContent=money(o.inHand);$('o2').textContent=money(o.receivable);$('o3').textContent=money(o.payable);$('o4').textContent=money(o.cashIn)+' / '+money(o.cashOut);
- $('o5').textContent=o.tn;$('o6').textContent=money(o.tc);$('o7').textContent=o.mn;$('o8').textContent=money(o.mc);
+ showAdv(o.adv);$('o5').textContent=o.tn;$('o6').textContent=money(o.tc);$('o7').textContent=o.mn;$('o8').textContent=money(o.mc);
  const l=o.low||[],h=Math.ceil(l.length/2),col=a=>'<div>'+a.map(x=>'<div class="cl"><span>'+esc(x.n)+'</span><span class="bg '+(x.stock<=0?'bad':'wn')+'">'+x.stock+'</span></div>').join('')+'</div>';
  $('o10').innerHTML=l.length?col(l.slice(0,h))+col(l.slice(h)):'<div class="mu">Nothing low. All products have more than 5 in stock.</div>'}
 
+
+function showAdv(a){if(!a){$('avc').hidden=true;return}$('avc').hidden=false;$('av1').textContent=money(a.total);$('av2').textContent=money(a.approved);$('av3').textContent=money(a.pending);$('av4').textContent=a.n;
+ $('avs').textContent=a.n?(a.pending?'Manager approval pending':'All approved'):'';
+ $('avl').innerHTML=(a.rows||[]).map(x=>'<div class="cl"><span>#'+esc(x.no)+' '+esc(x.name)+'</span><span>'+money(x.adv)+' <span class="bg '+(x.ok?'ok">Approved':'wn">Pending')+'</span></span></div>').join('')||'<div class="mu">No advance on today\'s bills.</div>'}
 
 /* rider pending reports (CEO receives, manager gives final approval) */
 let rcs=[],rcOpen='';
