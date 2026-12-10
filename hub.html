@@ -42,6 +42,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(
 <div id="mainc"><div id="fr"></div></div></div>
 <script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script>
 <script>
+window.RWLoad=window.RWLoad||{start(){},end(){}};if(!RWLoad.snapGet)Object.assign(RWLoad,{snapGet:()=>null,snapSet(){},snapClear(){}}); // works even if an old loader.js is cached
 const $=i=>document.getElementById(i);
 const APPS=[{id:'manager',name:'Manager',file:'manager.html'},{id:'track',name:'Tracking',file:'track.html'},{id:'rider',name:'Rider',file:'rider.html'},{id:'returns',name:'Returns',file:'returns.html'},{id:'ceo',name:'CEO',file:'CEO.html'}];
 let cur='',dip=null;
@@ -57,7 +58,9 @@ function openApp(id){cur=id;APPS.forEach(a=>{$('t_'+a.id).classList.toggle('on',
   if(a.id===id&&!f){f=document.createElement('iframe');f.id='f_'+a.id;f.src=a.file;f.title=a.name;f.allow='camera; clipboard-write; fullscreen';$('fr').appendChild(f)}if(f)f.hidden=a.id!==id});
  try{localStorage.setItem('hub_last',id)}catch(e){}document.title='Royal Hub - '+APPS.find(a=>a.id===id).name}
 function reload(){const f=document.getElementById('f_'+cur);if(f)f.src=f.src}
-function logout(){try{sessionStorage.clear();localStorage.removeItem('hub_pin')}catch(e){}location.reload()}
-(async function(){let p='';try{p=sessionStorage.getItem('pin')||localStorage.getItem('hub_pin')||''}catch(e){}if(!p)return;try{await check(p);enter(p,!!localStorage.getItem('hub_pin'))}catch(e){if(e.message==='Wrong PIN')try{localStorage.removeItem('hub_pin')}catch(x){}}})();
+function logout(){try{sessionStorage.clear();localStorage.removeItem('hub_pin')}catch(e){}try{RWLoad.snapClear()}catch(e){}location.reload()}
+// Saved PIN: open the app at once (no extra server trip first); the PIN is still checked by every request, and by this check in the background.
+(async function(){let p='';try{p=sessionStorage.getItem('pin')||localStorage.getItem('hub_pin')||''}catch(e){}if(!p)return;enter(p,!!localStorage.getItem('hub_pin'));
+ try{await check(p)}catch(e){if(e.message==='Wrong PIN')logout()}})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 </script></body></html>

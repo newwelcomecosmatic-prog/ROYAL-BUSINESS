@@ -78,8 +78,8 @@ main{max-width:1200px;margin:auto;padding:16px}
 .ld{color:var(--mu);padding:20px;text-align:center}
 html.emb .lo{display:none!important}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script></head><body>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head><body>
 
 <div id="lg" class="c"><h2>Royal CEO</h2><div class="mu">Enter your PIN</div>
 <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
@@ -128,6 +128,7 @@ html.emb .lo{display:none!important}
 <datalist id="ptl"></datalist><datalist id="vtl"></datalist>
 <script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script>
 <script>
+window.RWLoad=window.RWLoad||{start(){},end(){}};if(!RWLoad.snapGet)Object.assign(RWLoad,{snapGet:()=>null,snapSet(){},snapClear(){}}); // works even if an old loader.js is cached
 let pin='',stk=[],bals={party:[],vendor:[]},cur={party:'',vendor:''},lastRep=null;const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money=n=>Math.round(Number(n||0)).toLocaleString('en-US');
@@ -141,8 +142,10 @@ function badge(s){s=String(s||'').trim();if(!s)return '<span class="bg">Not book
 const ini=n=>esc(String(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase());
 
 async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';
- try{const s=await api('overview');try{sessionStorage.setItem('pin',pin)}catch(e){}init(s)}catch(e){$('le').textContent=e.message}}
-function logout(){try{sessionStorage.removeItem('pin')}catch(e){}location.reload()}
+ let shown=false;const sn=RWLoad.snapGet('ceo_ov');try{if(sn&&sessionStorage.getItem('pin')===pin){init(sn);shown=true}}catch(e){} // last numbers at once, fresh ones follow
+ try{const s=await api('overview');RWLoad.snapSet('ceo_ov',s);try{sessionStorage.setItem('pin',pin)}catch(e){}if(shown)showOv(s);else init(s)}
+ catch(e){if(shown&&!/PIN/i.test(e.message)){alert(e.message);return}$('ap').hidden=true;$('lg').hidden=false;$('le').textContent=e.message}}
+function logout(){try{sessionStorage.removeItem('pin')}catch(e){}RWLoad.snapClear();location.reload()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;
  $('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[x[0]]+'</svg>'+x[1]+'</button>').join('');
  const t=s.today||new Date().toISOString().slice(0,10);$('f').value=t.slice(0,8)+'01';$('e').value=t;showOv(s);nav('ov',1);loadRc()}
@@ -152,7 +155,7 @@ function nav(p,noLoad){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle
 function rfp(){window.FRESH=1;const b=$('rfp');b.disabled=true;nav(window.CUR||'ov');if(cur[window.CUR])openKhata(window.CUR,cur[window.CUR]);setTimeout(()=>{window.FRESH=0;b.disabled=false},5000)}
 
 /* overview */
-async function loadOv(){try{showOv(await api('overview'))}catch(e){alert(e.message)}}
+async function loadOv(){try{const s=await api('overview');RWLoad.snapSet('ceo_ov',s);showOv(s)}catch(e){alert(e.message)}}
 function showOv(o){$('o1').textContent=money(o.inHand);$('o2').textContent=money(o.receivable);$('o3').textContent=money(o.payable);$('o4').textContent=money(o.cashIn)+' / '+money(o.cashOut);
  $('o5').textContent=o.tn;$('o6').textContent=money(o.tc);$('o7').textContent=o.mn;$('o8').textContent=money(o.mc);
  const l=o.low||[],h=Math.ceil(l.length/2),col=a=>'<div>'+a.map(x=>'<div class="cl"><span>'+esc(x.n)+'</span><span class="bg '+(x.stock<=0?'bad':'wn')+'">'+x.stock+'</span></div>').join('')+'</div>';
@@ -161,7 +164,7 @@ function showOv(o){$('o1').textContent=money(o.inHand);$('o2').textContent=money
 
 /* rider pending reports (CEO receives, manager gives final approval) */
 let rcs=[],rcOpen='';
-async function loadRc(){try{rcs=(await api('ceoRiderPending')).rows;renderRc()}catch(e){$('rcl').innerHTML='<div class="mu bd">'+esc(e.message)+'</div>'}}
+async function loadRc(){const sn=RWLoad.snapGet('ceo_rc');if(sn&&!rcs.length){rcs=sn;try{renderRc()}catch(e){}}try{rcs=(await api('ceoRiderPending')).rows;RWLoad.snapSet('ceo_rc',rcs);renderRc()}catch(e){$('rcl').innerHTML='<div class="mu bd">'+esc(e.message)+'</div>'}}
 function rcBadge(x){return x.ceo?'<span class="bg go">Received '+money(x.ceo.amt)+' &middot; manager approval pending</span>':'<span class="bg wn">Pending</span>'}
 function renderRc(){$('rcl').innerHTML=rcs.map(x=>{const t=x.totals,o=rcOpen===x.date;
  return '<div class="rci'+(o?' on':'')+'"><div class="li" data-d="'+esc(x.date)+'" onclick="rcToggle(this.dataset.d)"><span class="av">&#128757;</span><span class="nm">Report '+esc(x.date)+(x.today?' <span class="mu">(today)</span>':'')+'<br><span class="mu">Delivered '+t.delivered+' &middot; </span>'+rcBadge(x)+'</span><b>Rs '+money(t.cash)+'</b></div>'+(o?rcDetail(x):'')+'</div>'}).join('')||'<div class="mu">No pending rider report. Everything is approved by the manager.</div>'}
