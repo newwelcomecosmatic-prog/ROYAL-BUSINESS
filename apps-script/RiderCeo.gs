@@ -10,7 +10,7 @@
  *   1. doPost action map, after "riderCashDel: ...":
  *        ceoRiderPending: () => ceoRiderPending_(b), ceoRiderRecv: () => ceoRiderRecv_(b), ceoRiderList: () => ceoRiderList_(),
  *   2. ALLOW.ceo: add 'ceoRiderPending', 'ceoRiderRecv'
- *   3. CACHED: add 'ceoRiderPending' (kept 60 s, dropped at once after any save)
+ *   3. CACHED: add 'ceoRiderPending', 'ceoRiderList' (kept 60 s, dropped at once after any save)
  */
 const RCC = 'RiderCashCeo';
 const RCC_HEADS = ['Report Date', 'Received Date', 'Amount', 'Report Cash', 'Note', 'ID', 'Saved At'];
