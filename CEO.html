@@ -94,14 +94,6 @@ html.emb .lo{display:none!important}
 <div class="pg" id="p-ov">
 <div class="kp"><div class="ac"><small>Cash in hand</small><b id="o1">-</b></div><div><small>Parties owe us</small><b id="o2" class="bd">-</b></div><div><small>We owe vendors</small><b id="o3" class="wn">-</b></div><div><small>This month cash in / out</small><b id="o4" class="sm">-</b></div></div>
 <div class="kp"><div><small>Orders today</small><b id="o5">-</b></div><div><small>COD today</small><b id="o6">-</b></div><div><small>Orders this month</small><b id="o7">-</b></div><div><small>COD this month</small><b id="o8">-</b></div></div>
-<div class="c"><div class="ch"><h2>Low stock (5 or less)</h2><button class="btn s" onclick="nav('stock')">All stock</button></div><div id="o10" class="half"></div></div>
-</div>
-
-<!-- ORDERS -->
-<div class="pg" id="p-orders">
-<div class="c"><div class="r"><div style="flex:3"><label>Search</label><input id="q" placeholder="Order no, phone, tracking or name" onkeydown="if(event.key==='Enter')loadOrders()"></div>
-<div><label>Status</label><select id="sf" onchange="renderOrders()"><option value="">All</option></select></div><div class="a"><button class="btn" onclick="loadOrders()">Search</button></div></div></div>
-<div class="c sc"><table class="tb"><thead><tr><th>Order</th><th>Customer</th><th>City</th><th class="n">COD</th><th>Status</th><th>Tracking</th></tr></thead><tbody id="ob"></tbody></table></div>
 </div>
 
 <!-- PARTIES / VENDORS (same layout) -->
@@ -137,7 +129,7 @@ let pin='',ords=[],stk=[],bals={party:[],vendor:[]},cur={party:'',vendor:''},las
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money=n=>Math.round(Number(n||0)).toLocaleString('en-US');
 const IC={ov:'<path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/>',orders:'<path d="M20 7l-8-4-8 4v10l8 4 8-4zM12 11L4 7m8 4l8-4m-8 4v10"/>',party:'<path d="M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0"/>',vendor:'<path d="M3 9l1-5h16l1 5M4 9v11h16V9M9 20v-6h6v6M3 9h18"/>',stock:'<path d="M4 7h16v13H4zM8 7V4h8v3M9 12h6"/>',cash:'<path d="M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6z"/>',rep:'<path d="M6 3h9l4 4v14H6zM9 12h6M9 16h6M9 8h3"/>'};
-const PG=[['ov','Overview'],['orders','Orders'],['party','Parties'],['vendor','Vendors'],['stock','Stock'],['cash','Cash'],['rep','Reports']];
+const PG=[['ov','Overview'],['party','Parties'],['vendor','Vendors'],['stock','Stock'],['cash','Cash'],['rep','Reports']];
 async function api(a,x){if(typeof API==='undefined')throw new Error('config.js did not load.');
  let r,t;try{r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,pin,fresh:window.FRESH?1:0},x||{}))});t=await r.text()}catch(e){throw new Error('Cannot reach server ('+e.message+'). Check internet.')}
  let j;try{j=JSON.parse(t)}catch(e){throw new Error('Server returned a web page instead of data. Check the API URL in config.js.')}
@@ -152,21 +144,15 @@ function init(s){$('lg').hidden=true;$('ap').hidden=false;
  $('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[x[0]]+'</svg>'+x[1]+'</button>').join('');
  const t=s.today||new Date().toISOString().slice(0,10);$('f').value=t.slice(0,8)+'01';$('e').value=t;showOv(s);nav('ov',1)}
 function nav(p,noLoad){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});window.scrollTo(0,0);
- if(noLoad)return;if(p==='ov')loadOv();if(p==='orders')loadOrders();if(p==='stock')loadStock();if(p==='party'||p==='vendor')loadBals(p);if(p==='cash')loadCash();
+ if(noLoad)return;if(p==='ov')loadOv();if(p==='stock')loadStock();if(p==='party'||p==='vendor')loadBals(p);if(p==='cash')loadCash();
  if(p==='rep'){if(!$('rlist').innerHTML)repRows();loadBals('party');loadBals('vendor')}}
 function rfp(){window.FRESH=1;const b=$('rfp');b.disabled=true;nav(window.CUR||'ov');if(cur[window.CUR])openKhata(window.CUR,cur[window.CUR]);setTimeout(()=>{window.FRESH=0;b.disabled=false},5000)}
 
 /* overview */
 async function loadOv(){try{showOv(await api('overview'))}catch(e){alert(e.message)}}
 function showOv(o){$('o1').textContent=money(o.inHand);$('o2').textContent=money(o.receivable);$('o3').textContent=money(o.payable);$('o4').textContent=money(o.cashIn)+' / '+money(o.cashOut);
- $('o5').textContent=o.tn;$('o6').textContent=money(o.tc);$('o7').textContent=o.mn;$('o8').textContent=money(o.mc);
- const l=o.low||[],h=Math.ceil(l.length/2),col=a=>'<div>'+a.map(x=>'<div class="cl"><span>'+esc(x.n)+'</span><span class="bg '+(x.stock<=0?'bad':'wn')+'">'+x.stock+'</span></div>').join('')+'</div>';
- $('o10').innerHTML=l.length?col(l.slice(0,h))+col(l.slice(h)):'<div class="mu">Nothing low. All products have more than 5 in stock.</div>'}
+ $('o5').textContent=o.tn;$('o6').textContent=money(o.tc);$('o7').textContent=o.mn;$('o8').textContent=money(o.mc);}
 
-/* orders */
-async function loadOrders(){$('ob').innerHTML='<tr><td colspan="6" class="ld">Loading...</td></tr>';try{const r=await api('search',{q:$('q').value});ords=r.rows;const v=$('sf').value,st=[...new Set(ords.map(x=>x.status||''))].filter(Boolean).sort();
- $('sf').innerHTML='<option value="">All</option>'+st.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');renderOrders()}catch(e){$('ob').innerHTML='';alert(e.message)}}
-function renderOrders(){const f=$('sf').value;$('ob').innerHTML=ords.filter(x=>!f||x.status===f).map(x=>'<tr><td><b>#'+esc(x.no)+'</b><br><span class="mu">'+esc(x.date)+' &middot; '+(x.delivery==='RIDER'?'Rider':x.delivery==='LEOPARD'?'Leopard':'PostEx')+'</span></td><td>'+esc(x.name)+'<br><span class="mu">'+esc(x.phone)+'</span></td><td>'+esc(x.city)+'</td><td class="n">'+money(x.cod)+'</td><td>'+badge(x.status)+'</td><td>'+esc(x.tracking)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">No orders found.</td></tr>'}
 
 /* parties + vendors */
 async function loadBals(t){try{bals[t]=(await api(t==='party'?'parties':'vendors')).rows;$(t==='party'?'ptl':'vtl').innerHTML=bals[t].map(x=>'<option value="'+esc(x.n)+'">').join('');renderBals(t)}catch(e){alert(e.message)}}
