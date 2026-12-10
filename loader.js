@@ -30,8 +30,13 @@
   function start(){busy++;if(busy===1&&document.body)build().classList.add('on')}
   function end(){busy=Math.max(0,busy-1);if(busy===0&&el)el.classList.remove('on')}
 
+  // Last screen data kept on this device, so an app can show it at once while the fresh data loads.
+  function snapGet(k){try{var s=JSON.parse(localStorage.getItem('rw_snap_'+k)||'null');return s&&s.d}catch(e){return null}}
+  function snapSet(k,d){try{localStorage.setItem('rw_snap_'+k,JSON.stringify({t:Date.now(),d:d}))}catch(e){}}
+  function snapClear(){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('rw_snap_')===0)localStorage.removeItem(k)})}catch(e){}}
+
   // Public: RWLoad.start() / RWLoad.end() for any other slow work.
-  window.RWLoad={start:start,end:end};
+  window.RWLoad={start:start,end:end,snapGet:snapGet,snapSet:snapSet,snapClear:snapClear};
 
   var f=window.fetch;
   if(f){

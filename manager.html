@@ -152,6 +152,7 @@ html.emb [onclick="logout()"]{display:none!important}
 </main></div>
 <script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script><script src="slips.js"></script>
 <script>
+window.RWLoad=window.RWLoad||{start(){},end(){}};if(!RWLoad.snapGet)Object.assign(RWLoad,{snapGet:()=>null,snapSet(){},snapClear(){}}); // works even if an old loader.js is cached
 let pin='',pr={},dv='POSTEX',dvMan=0,ords=[];const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PG=[['bill','Online Bill'],['orders','Orders'],['rider','Rider'],['party','Parties'],['vendor','Vendors'],['batch','Batches'],['stock','Stock'],['returns','Returns'],['cash','Cash'],['rep','Reports']];
@@ -162,8 +163,12 @@ async function api(a,x){if(typeof API==='undefined')throw new Error('config.js d
  if(j.error)throw new Error(j.error);return j}
 function badge(s){s=String(s||'').trim();if(!s)return '<span class="bg">Not booked</span>';const c=/deliver(ed)?$/i.test(s)&&!/out/i.test(s)?'ok':/return|cancel|cancal|expire/i.test(s)?'bad':/out|picked|transit|dispatch/i.test(s)?'go':'wn';return '<span class="bg '+c+'">'+esc(s)+'</span>'}
 async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';
- try{const s=await api('state');try{sessionStorage.setItem('pin',pin)}catch(e){}init(s)}catch(e){$('le').textContent=e.message}}
-function logout(){try{sessionStorage.removeItem('pin')}catch(e){}location.reload()}
+ let shown=false;const sn=RWLoad.snapGet('mgr_state');try{if(sn&&sessionStorage.getItem('pin')===pin){init(sn);shown=true}}catch(e){} // last screen at once, fresh data follows
+ try{const s=await api('state');RWLoad.snapSet('mgr_state',s);try{sessionStorage.setItem('pin',pin)}catch(e){}if(shown)freshState(s,sn);else init(s)}
+ catch(e){if(shown&&!/PIN/i.test(e.message)){alert(e.message);return}$('ap').hidden=true;$('lg').hidden=false;$('le').textContent=e.message}}
+function freshState(s,o){kpi(s.kpi);$('pl').innerHTML=s.products.map(p=>{pr[p.n.toUpperCase()]=p.p;return '<option value="'+esc(p.n)+'">'}).join('');
+ if($('no').value===String(o.next))$('no').value=s.next;if($('tk').value===String(o.taker))$('tk').value=s.taker;if($('dc').value===String(o.dc))$('dc').value=s.dc}
+function logout(){try{sessionStorage.removeItem('pin')}catch(e){}RWLoad.snapClear();location.reload()}
 function nav(p){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});
  if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash')loadCash();if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;$('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')">'+x[1]+'</button>').join('');

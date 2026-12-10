@@ -47,8 +47,8 @@ html.emb [onclick="logout()"]{display:none!important}
 .tl .ic.wh{background:#14166E}.tl .ic.bx{background:#9B0F1B}.tl .ic.tr{background:#0E8F63}.tl .ic.ok{background:var(--ok)}.tl .ic.bad{background:var(--bad)}.tl .ic.go{background:var(--go)}
 .tl b{display:block;font-size:13.5px}.tl small{color:var(--mu);font-size:12px}.tl li.now b{color:var(--prd)}.tl li.now .ic{box-shadow:0 0 0 4px var(--soft)}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script></head>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head>
 <body>
 <div id="lg"><div class="lc"><img src="icon-track-192.png" alt=""><h1>Order Tracking</h1><p>Royal Welcome</p><div class="l"><label class="m">Your name</label><input id="un" autocomplete="username"><label class="m">PIN</label><input id="pin" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter')login()"></div>
 <button class="b" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:10px"></div></div></div>

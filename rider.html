@@ -36,9 +36,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #B7A4F2;border-color:#
 #lg{box-shadow:0 14px 40px rgba(76,47,176,.18)}
 html.emb [onclick="logout()"]{display:none!important}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script></head><body>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head><body>
 <div id="lg" class="c"><h2>Royal Rider</h2><input id="pin" type="password" inputmode="numeric" placeholder="PIN" onkeydown="if(event.key==='Enter')login()"><button class="b" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:8px"></div></div>
 <div id="ap" hidden><header><b>Royal Rider &mdash; Lahore</b><button class="lo" onclick="logout()">Log out</button></header>
 <main><div class="r" style="margin-bottom:12px"><button class="b" id="t1" style="margin:0;background:#1a7f37" onclick="tab(1)">Parcels</button><button class="b s" id="t2" style="margin:0" onclick="tab(2)">Day report</button></div>
@@ -52,17 +52,21 @@ html.emb [onclick="logout()"]{display:none!important}
 <div id="dt" class="ov" hidden><div class="c" id="dc"></div></div>
 <script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script>
 <script>
+window.RWLoad=window.RWLoad||{start(){},end(){}};if(!RWLoad.snapGet)Object.assign(RWLoad,{snapGet:()=>null,snapSet(){},snapClear(){}}); // works even if an old loader.js is cached
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');const $=i=>document.getElementById(i);const money=n=>Number(n||0).toLocaleString('en-US');let pin='';
 async function api(a,x){if(typeof API==='undefined')throw new Error('config.js did not load. It must be next to this file in the repo.');let r,t;try{r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,pin},x||{}))});t=await r.text()}catch(e){throw new Error('Cannot reach server ('+e.message+'). Check internet and the URL in config.js.')}
  let j;try{j=JSON.parse(t)}catch(e){throw new Error('Server returned a web page. Check the config.js URL and that Web App access is Anyone.')}if(j.error)throw new Error(j.error);return j}
 function badge(s){s=String(s||'').trim();if(!s)return '<span class="bg">Booked</span>';const c=/^delivered$/i.test(s)?'ok':/return|cancel|cancal/i.test(s)?'bad':/^out for delivery$/i.test(s)?'go':'wn';return '<span class="bg '+c+'">'+esc(/^out for delivery$/i.test(s)?'Picked up':s)+'</span>'}
-function logout(){try{sessionStorage.removeItem('pin')}catch(e){}location.reload()}
+function logout(){try{sessionStorage.removeItem('pin')}catch(e){}RWLoad.snapClear();location.reload()}
 let cur=null,qr=null,rows=[],TD='',scanMode=false,sess=0,rpt=null,busy=false,pend='';
 const st=x=>String(x.status||'').trim(),isOFD=x=>/^out for delivery$/i.test(st(x)),isPend=x=>/^pending$/i.test(st(x)),isWith=x=>isOFD(x)||isPend(x),isFin=x=>/^(delivered|returned|cancel+ed|cancal)$/i.test(st(x));
 const doneToday=x=>x.upd===TD&&/^(delivered|returned|pending)$/i.test(st(x));
 const byNo=(a,b)=>a.no-b.no,today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';try{await load();try{sessionStorage.setItem('pin',pin)}catch(e){}$('lg').hidden=true;$('ap').hidden=false}catch(e){$('le').textContent=e.message}}
-async function load(){const r=await api('riderList',{all:1});rows=r.rows;TD=r.today;
+async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';
+ const sn=RWLoad.snapGet('rider');if(sn&&sessionStorage.getItem('pin')===pin){try{draw(sn);$('lg').hidden=true;$('ap').hidden=false}catch(e){}} // last list at once, fresh one follows
+ try{await load();try{sessionStorage.setItem('pin',pin)}catch(e){}$('lg').hidden=true;$('ap').hidden=false}catch(e){if(!$('ap').hidden&&!/PIN/i.test(e.message)){alert(e.message);return}$('ap').hidden=true;$('lg').hidden=false;$('le').textContent=e.message}}
+async function load(){const r=await api('riderList',{all:1});RWLoad.snapSet('rider',r);draw(r)}
+function draw(r){rows=r.rows;TD=r.today;
  const A=rows.filter(isOFD).sort(byNo),B=rows.filter(x=>isPend(x)&&x.upd!==TD).sort(byNo),C=rows.filter(doneToday).sort(byNo),D=rows.filter(x=>!isWith(x)&&!isFin(x)).sort(byNo);
  $('k1').textContent=A.length;$('k2').textContent=rows.filter(isPend).length;$('k3').textContent=C.length;
  const sec=(t,a,h)=>a.length?'<h3>'+t+' ('+a.length+')</h3>'+(h||'')+a.map(x=>'<div class="c pc" data-n="'+x.no+'" onclick="show(this.dataset.n)"><div class="r" style="justify-content:space-between"><b>#'+x.no+' '+esc(x.name)+'</b><span style="flex:none">'+badge(x.status)+'</span></div><div class="mu">'+esc(x.city)+' &middot; '+esc(x.address)+'</div><div class="cl" style="border:0"><span>COD'+(x.rdc!==''&&x.rdc!=null?' &middot; my D.C '+money(x.rdc):'')+((isPend(x)||/returned/i.test(st(x)))&&x.remarks?'<br><span class="mu">'+esc(x.remarks)+'</span>':'')+'</span><b>'+money(x.cod)+'</b></div></div>').join(''):'';
