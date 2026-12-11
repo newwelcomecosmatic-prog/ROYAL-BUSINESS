@@ -23,12 +23,14 @@ function ceoRiderPending_(b) {
   const days = Math.min(Math.max(+(b && b.days) || 10, 1), 31), done = {}, ceo = {}, now = new Date(), out = [];
   riderCash_().rows.forEach(x => done[x.report] = 1);
   rccRows_().forEach(x => ceo[x.report] = x);
+  // Customer D.C (what the customer pays in the bill) per order no, from the Data tab (column N). Shown next to the rider D.C.
+  const cdc = {}; rows_(DATA, 14).forEach(x => { const n = String(x[0]).trim(); if (n) cdc[n] = x[13] === '' ? '' : +x[13] || 0; });
   for (let i = 0; i < days; i++) {
     const d = fd(new Date(now.getTime() - i * 864e5)); if (done[d]) continue;
     let r; try { r = riderReport_(d); } catch (e) { continue; }
     const t = r.totals || {}; if (!(+t.delivered || +t.cash)) continue;
     out.push({ date: d, today: i === 0, totals: t, ceo: ceo[d] || null,
-      rows: (r.rows || []).map(x => ({ no: x.no, name: x.name, cod: +x.cod || 0, dc: +x.dc || 0, online: +x.online || 0, status: x.status, remarks: x.remarks || '' })) });
+      rows: (r.rows || []).map(x => ({ no: x.no, name: x.name, cod: +x.cod || 0, dc: +x.dc || 0, cdc: cdc[String(x.no).trim()] != null ? cdc[String(x.no).trim()] : '', online: +x.online || 0, status: x.status, remarks: x.remarks || '' })) });
   }
   return { rows: out };
 }
