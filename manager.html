@@ -59,6 +59,7 @@ html.emb [onclick="logout()"]{display:none!important}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{border:1px solid var(--bd);background:#FAF8FF;color:var(--tx);border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer}.chips button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
 .oen{background:#FFF6EA;border:1px solid #F4DDBD;color:#7a4a08;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}.oed{color:var(--pr);font-weight:700}.seg button:disabled{cursor:not-allowed}
 .eb{white-space:nowrap}
+#p-fill .g>*{min-width:0}.fsg{flex-wrap:wrap}.fsg button{flex:1 1 30%;font-size:13px;padding:8px 6px}
 </style><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head><body>
 <div id="lg" class="c"><h2>Royal Business</h2><label>PIN</label><input id="pin" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter')login()">
 <button class="b" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:8px"></div></div>
@@ -150,6 +151,18 @@ html.emb [onclick="logout()"]{display:none!important}
 <div><div class="c"><h2>This month</h2><div class="r"><div><b class="ok">Cash in</b><div id="cbi"></div></div><div><b class="bd">Cash out</b><div id="cbo"></div></div></div></div>
 <div class="c sc"><h2>Recent expenses</h2><table class="tb"><tbody id="cel"></tbody></table></div>
 <div class="c sc"><h2>Recent payments received</h2><table class="tb"><tbody id="cpl"></tbody></table></div></div></div></div>
+<div class="pg" id="p-fill"><div class="g"><div>
+<div class="c"><h2>Filling ki entry</h2><p class="mu" style="margin-top:0">Jo maal bhi filling ho kar aata hai (sachet, jar, bottle...) uska hisab.</p>
+<div class="seg fsg" id="ft"></div><label>Product</label><select id="fp" onchange="fForm()"></select><div id="ff"></div>
+<div class="r"><div><label>Tareekh</label><input id="fd" type="date"></div><div><label>Naam / note (optional)</label><input id="fn"></div></div>
+<button class="b" id="fsv" onclick="fSave()">Save</button><div id="fm" style="margin-top:8px;font-size:14px"></div></div>
+<div class="c"><h2>Settings</h2><details><summary class="mu" style="cursor:pointer">Naya product</summary><label>Naam</label><input id="fpn"><div class="r"><div><label>Packing (kis cheez mein filling)</label><input id="fpu" list="ful" value="Sachet"></div></div><datalist id="ful"><option value="Sachet"><option value="Jar"><option value="Bottle"><option value="Tube"><option value="Dabi"><option value="Pouch"></datalist>
+<label>Raw maal ke naam (comma se alag)</label><input id="fpi" placeholder="Volume, Shiner, Serum, Powder"><button class="b s" onclick="fAddProd()">Add product</button></details>
+<details style="margin-top:8px"><summary class="mu" style="cursor:pointer">Product ki packing badlein / maal barhayein</summary><label>Product</label><select id="fep" onchange="fEditFill()"></select><label>Packing</label><input id="feu" list="ful"><label>Naya raw maal (comma se alag, optional)</label><input id="fei"><button class="b s" onclick="fEditProd()">Save</button></details>
+<details style="margin-top:8px"><summary class="mu" style="cursor:pointer">1 kg me kitne piece (filler rate)</summary><div id="frt"></div></details>
+<details style="margin-top:8px"><summary class="mu" style="cursor:pointer">Purani Sachet app ka backup yahan layein</summary><p class="mu">Purani app &gt; Settings &gt; <b>Backup copy</b> dabayein, phir wo text yahan paste karein. Sirf ek dafa karein.</p><textarea id="fbk" rows="4"></textarea><button class="b s" onclick="fImport()">Backup import karein</button></details></div></div>
+<div><div class="c"><div class="r" style="align-items:center"><h2 style="flex:1;margin:0">Hisab</h2><div style="flex:none"><button class="b s" style="margin:0;padding:8px 12px" onclick="FS.pdf(FD)">&#11015; PDF</button></div></div></div><div id="fdash"><div class="c mu">Loading...</div></div>
+<div class="c sc"><div class="r" style="align-items:center"><h2 style="flex:1;margin:0">Record</h2><div><select id="flp" onchange="fLog()"><option value="">Sab products</option></select></div></div><div id="flog" style="margin-top:8px"></div></div></div></div></div>
 <div class="pg" id="p-returns"><div id="apq"></div><div class="c"><h2>Returned parcels waiting to come back</h2>
 <p class="mu">When a parcel is returned, stock is <b>not</b> added. The parcel reaches the warehouse about 10 to 15 days later. When it arrives, tap <b>Received in warehouse</b> (change the quantity if only some items came back). If it is lost or damaged, tap <b>Write off</b>.</p>
 <div class="r"><div><input id="rtq" placeholder="Find by order no or name" oninput="renderReturns()"></div><div><button class="b s" style="margin:0" onclick="loadReturns()">&#8635; Refresh</button></div></div><div id="rts" class="mu" style="margin-top:8px"></div></div><div id="rtl"></div><div id="lgc"></div></div>
@@ -157,12 +170,12 @@ html.emb [onclick="logout()"]{display:none!important}
 <button class="b" id="dl" onclick="dl()">Download Excel</button><p class="mu">Sheet1 (with TOTAL QTY, status, tracking) and All Orders Data (with TOTAL UNITS; a deal counts as the sum of its products).</p></div></div>
 <div id="oe" hidden onclick="if(event.target===this)oeClose()"><div class="c" id="oeb"></div></div>
 </main></div>
-<script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script><script src="slips.js"></script>
+<script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script><script src="slips.js"></script><script src="filling.js"></script>
 <script>
 window.RWLoad=window.RWLoad||{start(){},end(){}};if(!RWLoad.snapGet)Object.assign(RWLoad,{snapGet:()=>null,snapSet(){},snapClear(){}}); // works even if an old loader.js is cached
 let pin='',pr={},dv='POSTEX',dvMan=0,ords=[];const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const PG=[['bill','Online Bill'],['orders','Orders'],['rider','Rider'],['party','Parties'],['vendor','Vendors'],['batch','Batches'],['stock','Stock'],['returns','Returns'],['cash','Cash'],['rep','Reports']];
+const PG=[['bill','Online Bill'],['orders','Orders'],['rider','Rider'],['party','Parties'],['vendor','Vendors'],['batch','Batches'],['stock','Stock'],['fill','Filling'],['returns','Returns'],['cash','Cash'],['rep','Reports']];
 const money=n=>Number(n||0).toLocaleString('en-US');let rk='ONLINE',bals={party:[],vendor:[]};
 async function api(a,x){if(typeof API==='undefined')throw new Error('config.js did not load. It must be in the repo root, next to the app folders.');if(API.indexOf('PASTE_')>=0)throw new Error('API URL is not set in index.html (replace PASTE_WEB_APP_URL_HERE with your Web App /exec link).');
  let r,t;try{r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,pin,fresh:window.FRESH?1:0},x||{}))});t=await r.text()}catch(e){throw new Error('Cannot reach server ('+e.message+'). Check internet and the URL in config.js.')}
@@ -177,7 +190,7 @@ function freshState(s,o){kpi(s.kpi);$('pl').innerHTML=s.products.map(p=>{pr[p.n.
  if($('no').value===String(o.next))$('no').value=s.next;if($('tk').value===String(o.taker))$('tk').value=s.taker;if($('dc').value===String(o.dc))$('dc').value=s.dc}
 function logout(){try{sessionStorage.removeItem('pin')}catch(e){}RWLoad.snapClear();location.reload()}
 function nav(p){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});
- if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash'){loadCash();loadAdv()}if(p==='batch')loadBatches();if(p==='returns')loadReturns()}
+ if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash'){loadCash();loadAdv()}if(p==='batch')loadBatches();if(p==='returns')loadReturns();if(p==='fill')loadFill()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;$('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')">'+x[1]+'</button>').join('');
  $('pl').innerHTML=s.products.map(p=>{pr[p.n.toUpperCase()]=p.p;return '<option value="'+esc(p.n)+'">'}).join('');
  $('d').value=s.today;$('f').value=s.today.slice(0,8)+'01';$('e').value=s.today;$('no').value=s.next;$('tk').value=s.taker;$('dc').value=s.dc;
@@ -375,6 +388,45 @@ async function rcOk(btn){const c=btn.closest('[data-d]'),d=c.dataset.d,x=JSON.pa
  btn.disabled=true;try{await api('riderCashIn',Object.assign(x,{date:d,recv:rd,amount:amt,note:c.querySelector('.rcn').value}));loadRc()}catch(e){btn.disabled=false;alert(e.message)}}
 async function rcDel(id){if(!confirm('Undo this approval? Yeh amount Cash flow se nikal jayega.'))return;try{await api('riderCashDel',{id});loadRc()}catch(e){alert(e.message)}}
 async function rPay(){try{await api('riderPay',{amount:$('rpa').value,date:$('rpd').value,note:$('rpn').value});['rpa','rpn'].forEach(k=>$(k).value='');loadRiderAcct()}catch(e){alert(e.message)}}
+/* ---------- Filling stock (sachet / jar / bottle ...): entries here, report also in the CEO app ---------- */
+let FD=null,fT='raw';const FT=[['raw','Raw maal aya'],['sac','Filling hui'],['sentI','Packing ko bheja'],['pk','Packet wapas'],['mat','Khali saman']];
+async function loadFill(){if(!$('fd').value)$('fd').value=new Date().toISOString().slice(0,10);try{FD=await api('fillData');if(FD.today&&!$('fd').dataset.set){$('fd').value=FD.today;$('fd').dataset.set=1}fDraw()}
+ catch(e){$('fdash').innerHTML='<div class="c bd">'+esc(/unknown action/i.test(e.message)?'Filling ke liye Apps Script ka naya version deploy karna hai (Deploy > Manage deployments > New version).':e.message)+'</div>'}}
+const fP=()=>FD.cfg.products[+$('fp').value]||FD.cfg.products[0];
+function fDraw(){const c=FD.cfg,sel=$('fp').value;$('ft').innerHTML=FT.map(x=>'<button class="'+(x[0]===fT?'on':'')+'" onclick="fT=\''+x[0]+'\';fDraw()">'+x[1]+'</button>').join('');
+ $('fp').innerHTML=c.products.map((p,i)=>'<option value="'+i+'">'+esc(p.n)+' ('+esc(p.u)+')</option>').join('');if(sel&&c.products[+sel])$('fp').value=sel;
+ const ep=$('fep').value;$('fep').innerHTML=c.products.map((p,i)=>'<option value="'+i+'">'+esc(p.n)+'</option>').join('');if(ep&&c.products[+ep])$('fep').value=ep;fEditFill();
+ const fl=$('flp').value;$('flp').innerHTML='<option value="">Sab products</option>'+c.products.map(p=>'<option>'+esc(p.n)+'</option>').join('');$('flp').value=fl;
+ const seen={};$('frt').innerHTML=c.products.map(P=>P.ing.filter(i=>!seen[i]&&(seen[i]=1)).map(i=>'<div class="r" style="align-items:center"><div>'+esc(i)+' <span class="mu">('+esc(P.u)+')</span></div><div><input type="number" inputmode="decimal" value="'+(c.rates[i]||'')+'" data-i="'+esc(i)+'" onchange="fRate(this.dataset.i,this.value)"></div></div>').join('')).join('');
+ fForm();$('fdash').innerHTML=FS.dash(FD);fLog()}
+function fLog(){$('flog').innerHTML=FS.log(FD,{p:$('flp').value,del:'fDel'})}
+function fEditFill(){const P=FD&&FD.cfg.products[+$('fep').value];if(P)$('feu').value=P.u}
+function fForm(){const P=fP(),u=P.u.toLowerCase(),ing='<label>Raw material</label><select id="fi" onchange="fRt()">'+P.ing.map(i=>'<option>'+esc(i)+'</option>').join('')+'</select>',
+ kg='<label>Kg</label><input id="fkg" type="number" step="0.001" inputmode="decimal">',sz='<label>'+esc(P.u)+' size (gram)</label><input id="fsz" type="number" value="10" inputmode="decimal">';let h='';
+ if(fT==='raw')h=ing+kg;
+ if(fT==='sac')h=ing+sz+'<label>'+esc(P.u)+' ka total wazan (kg) - filler ne wazan se diya</label><input id="fkg" type="number" step="0.001" inputmode="decimal"><label>Ya gin kar kitne '+esc(u)+' (optional)</label><input id="fnn" type="number" inputmode="numeric">';
+ if(fT==='sentI')h=ing+sz+'<label>Total wazan (kg)</label><input id="fkg" type="number" step="0.001" inputmode="decimal"><label>Ya gin kar kitne '+esc(u)+' (optional)</label><input id="fnn" type="number" inputmode="numeric">';
+ if(fT==='pk')h='<label>Kitne packet</label><input id="fnn" type="number" inputmode="numeric">';
+ if(fT==='mat')h=ing+'<label>Saman</label><select id="fit" onchange="fRt()">'+['Khali '+u,'Dabi','Label','Box'].map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><label>Kis ko / kis se (naam)</label><input id="fpa"><label>Kya hua</label><select id="fdr"><option value="d">Hum ne diya</option><option value="r">Bacha hua wapas aya</option></select>'+
+  kg.replace('<label>Kg','<label>Wazan (kg)')+'<label>1 kg me kitne (ek dafa likhein, yaad rahega)</label><input id="frt1" type="number" inputmode="decimal"><label>Ya gin kar tadad (optional)</label><input id="fnn" type="number" inputmode="numeric">';
+ $('ff').innerHTML=h;fRt()}
+function fRt(){if(fT!=='mat'||!$('frt1'))return;$('frt1').value=FD.cfg.matRates[fP().n+'|'+$('fi').value+'|'+$('fit').value]||''}
+const fv=id=>$(id)?+$(id).value||0:0;
+async function fSave(){const P=fP(),i=$('fi')?$('fi').value:'',r=FD.cfg.rates[i]||0,k=fv('fkg'),z=fv('fsz');let n=fv('fnn'),e={t:fT,p:P.n,i:i,kg:k},rt=0;
+ if(fT==='raw'&&k<=0)return alert('Kg likhein');
+ if(fT==='sac'||fT==='sentI'){if(n<=0&&k>0){if(!r&&z<=0)return alert('Settings me 1 kg ke piece likhein ya size likhein');n=Math.round(r?k*r:k*1000/z)}if(n<=0)return alert('Kg ya tadad likhein');e.sz=r?1000/r:z}
+ if(fT==='pk'&&n<=0)return alert('Tadad likhein');
+ if(fT==='mat'){rt=fv('frt1');if(n<=0&&k>0){if(rt<=0)return alert('1 kg me kitne hain, wo likhein');n=Math.round(k*rt)}if(n<=0)return alert('Wazan ya tadad likhein');Object.assign(e,{it:$('fit').value,pa:$('fpa').value.trim(),dr:$('fdr').value})}
+ e.n=n;e.d=$('fd').value;e.note=$('fn').value.trim();$('fsv').disabled=true;
+ try{const x=await api('fillAdd',{e:e,rt:rt});$('fm').innerHTML='<span class="ok">&#10003; Save ho gaya:</span> '+esc(FS.text(FD,x));['fkg','fnn','fn','fpa'].forEach(k=>{if($(k))$(k).value=''});await loadFill()}catch(er){alert(er.message)}$('fsv').disabled=false}
+async function fDel(id){const e=FD.log.find(x=>x.id===id);if(!confirm('Ye entry delete karein?\n'+(e?e.d+' - '+FS.text(FD,e):id)))return;try{await api('fillDel',{id:id});await loadFill()}catch(er){alert(er.message)}}
+async function fCfg(x,msg){try{FD.cfg=(await api('fillCfg',x)).cfg;fDraw();if(msg)alert(msg)}catch(e){alert(e.message)}}
+function fAddProd(){const n=$('fpn').value.trim(),i=$('fpi').value.split(',').map(x=>x.trim()).filter(Boolean);if(!n||!i.length)return alert('Naam aur maal likhein');fCfg({op:'product',name:n,unit:$('fpu').value.trim()||'Sachet',ing:i},'Add ho gaya').then(()=>{$('fpn').value='';$('fpi').value=''})}
+function fEditProd(){const P=FD.cfg.products[+$('fep').value];if(!P)return;fCfg({op:'edit',name:P.n,unit:$('feu').value.trim(),ing:$('fei').value.split(',')},'Save ho gaya').then(()=>$('fei').value='')}
+function fRate(i,v){fCfg({op:'rate',i:i,v:v})}
+async function fImport(){const t=$('fbk').value.trim();if(!t)return alert('Backup text paste karein');let x;try{x=JSON.parse(t);if(!x.products||!x.log)throw 0}catch(e){return alert('Backup text galat hai')}
+ if(!confirm(x.log.length+' entries import karein?'))return;let r;try{r=await api('fillImport',{data:x})}catch(e){if(!/pehle se/.test(e.message))return alert(e.message);if(!confirm(e.message+'\nPhir bhi add karein?'))return;try{r=await api('fillImport',{data:x,append:1})}catch(e2){return alert(e2.message)}}
+ $('fbk').value='';alert(r.added+' entries import ho gayi'+(r.skipped.length?'\nChhor di: '+r.skipped.join('\n'):''));loadFill()}
 function rfp(){window.FRESH=1;const b=$('rfp');b.disabled=true;nav(window.CUR||'orders');setTimeout(()=>{window.FRESH=0;b.disabled=false},5000)}
 
 let rtn=[],apv=[],lgy=[];
