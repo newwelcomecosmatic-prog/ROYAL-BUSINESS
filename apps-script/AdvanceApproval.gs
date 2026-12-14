@@ -12,6 +12,7 @@
  *   2. CORE.gs, CACHED: add 'advList'   (manager only: nothing to add in ALLOW)
  *   3. Manager.gs, cashRows_(), next to riderCashRows_():
  *        advCashRows_().forEach(x => r.push(x));
+ *   5. Manager.gs, cash_() return: "pays" also lists advPays_() (approved advances), newest date first, 15 rows.
  *   4. CEO.gs, overview_() return: add  adv: advToday_(t),
  */
 const AV = 'AdvanceApprovals';
@@ -31,6 +32,9 @@ function advStart_() {   // first time: start of this month, so old bills do not
 }
 function advCashRows_() {   // used by cashRows_(): one cash IN per approved advance, on the received date
   return avRows_().filter(x => x.amt > 0).map(x => ({ d: x.recv, io: 'IN', cat: 'Customer advance', amt: x.amt }));
+}
+function advPays_() {   // used by cash_(): approved advances also show in "Recent payments received", on the received date
+  return avRows_().filter(x => x.amt > 0).map(x => ({ date: x.recv, name: x.name, amt: x.amt, kind: 'ADVANCE', note: 'Order #' + x.no + (x.note ? ' · ' + x.note : '') }));
 }
 function advOrders_() {   // online bills that have an advance
   return rows_(DATA, 15).filter(x => String(x[0]).trim() && +x[14] > 0).map(x => ({ no: String(x[0]).trim(), date: fd(x[1]), name: String(x[2] || ''), phone: String(x[3] || ''), adv: +x[14], cod: +x[5] || 0 }));
