@@ -17,7 +17,7 @@ h2{margin:0;font-size:16px}h3{margin:0 0 10px;font-size:14px;color:var(--mu);fon
 /* header + nav */
 header{position:sticky;top:0;z-index:6;background:linear-gradient(135deg,#2A9A9B,var(--pr2));color:#fff;box-shadow:0 4px 18px rgba(14,84,88,.25);padding-top:env(safe-area-inset-top,0px)}
 .hd{max-width:1200px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
-.hd img{width:34px;height:34px;border-radius:9px;background:#fff;object-fit:contain;padding:3px}
+.hd img{width:36px;height:36px;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
 .hd .tt{margin-right:auto;line-height:1.1}.hd .tt b{font-size:17px;display:block}.hd .tt small{opacity:.8;font-size:11.5px}
 .hb{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:600}
 .hb:disabled{opacity:.5}
@@ -92,12 +92,12 @@ input:focus,select:focus{outline:2px solid #FFC9A3;border-color:#FF7A2F}
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head><body>
 
-<div id="lg" class="c"><h2>Royal CEO</h2><div class="mu">Enter your PIN</div>
+<div id="lg" class="c"><img src="icon-ceo-192.png" alt="" style="border-radius:16px"><h2>Royal CEO</h2><div class="mu">Enter your PIN</div>
 <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
 <button class="btn" style="width:100%" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:10px"></div></div>
 
 <div id="ap" hidden>
-<header><div class="hd"><div class="tt"><b>Royal CEO (view only)</b></div>
+<header><div class="hd"><img src="icon-ceo-192.png" alt=""><div class="tt"><b>Royal CEO</b></div>
 <button class="hb" id="rfp" onclick="rfp()" title="Get the latest data">&#8635; <span>Refresh</span></button><button class="hb lo" onclick="logout()">Log out</button></div>
 <nav id="nv"></nav></header>
 <main>
@@ -158,11 +158,14 @@ async function api(a,x){if(typeof API==='undefined')throw new Error('config.js d
  let j;try{j=JSON.parse(t)}catch(e){throw new Error('Server returned a web page instead of data. Check the API URL in config.js.')}
  if(j.error)throw new Error(j.error);return j}
 function badge(s){s=String(s||'').trim();if(!s)return '<span class="bg">Not booked</span>';const c=/deliver(ed)?$/i.test(s)&&!/out/i.test(s)?'ok':/return|cancel|cancal|expire/i.test(s)?'bad':/out|picked|transit|dispatch/i.test(s)?'go':'wn';return '<span class="bg '+c+'">'+esc(s)+'</span>'}
+/* show the saved copy of a screen at once, then get fresh data with only a thin bar at the top */
+async function swr(a,k,draw){const sn=window.FRESH?null:RWLoad.snapGet(k);let had=false;if(sn){try{draw(sn);had=true}catch(e){}}
+ RWLoad.quiet=had;try{const r=await api(a);RWLoad.snapSet(k,r);draw(r)}catch(e){if(!had)alert(e.message)}finally{RWLoad.quiet=0}}
 const ini=n=>esc(String(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase());
 
 async function login(){pin=$('pin').value.trim()||pin;$('le').textContent='';
  let shown=false;const sn=RWLoad.snapGet('ceo_ov');try{if(sn&&sessionStorage.getItem('pin')===pin){init(sn);shown=true}}catch(e){} // last numbers at once, fresh ones follow
- try{const s=await api('overview');RWLoad.snapSet('ceo_ov',s);try{sessionStorage.setItem('pin',pin)}catch(e){}if(shown)showOv(s);else init(s)}
+ try{RWLoad.quiet=shown;const s=await api('overview');RWLoad.snapSet('ceo_ov',s);try{sessionStorage.setItem('pin',pin)}catch(e){}if(shown)showOv(s);else init(s)}
  catch(e){if(shown&&!/PIN/i.test(e.message)){alert(e.message);return}$('ap').hidden=true;$('lg').hidden=false;$('le').textContent=e.message}}
 function logout(){try{sessionStorage.removeItem('pin')}catch(e){}RWLoad.snapClear();location.reload()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;
@@ -178,7 +181,7 @@ let FD=null;async function loadFill(){try{FD=await api('fillData');const fl=$('f
  catch(e){$('fdash').innerHTML='<div class="c bd">'+esc(/not allowed|unknown action/i.test(e.message)?'Filling report ke liye Apps Script ka naya version deploy karna hai.':e.message)+'</div>'}}
 function fLog(){if(FD)$('flog').innerHTML=FS.log(FD,{p:$('flp').value,from:$('flf').value,to:$('flt').value})}
 /* overview */
-async function loadOv(){try{const s=await api('overview');RWLoad.snapSet('ceo_ov',s);showOv(s)}catch(e){alert(e.message)}}
+async function loadOv(){try{RWLoad.quiet=!!$('o2').textContent;const s=await api('overview');RWLoad.snapSet('ceo_ov',s);showOv(s)}catch(e){alert(e.message)}}
 /* Cash in hand / COD today: hidden (********) every time the app opens; eye icon shows / hides them */
 let amtShow=false;const EYE_ON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 function setM(id,v){const e=$(id);e.dataset.v=v;e.textContent=amtShow?v:'********'}
@@ -195,7 +198,7 @@ function showAdv(a){if(!a){$('avc').hidden=true;return}$('avc').hidden=false;$('
 
 /* rider pending reports (CEO receives, manager gives final approval) */
 let rcs=[],rcOpen='';
-async function loadRc(){const sn=RWLoad.snapGet('ceo_rc');if(sn&&!rcs.length){rcs=sn;try{renderRc()}catch(e){}}try{rcs=(await api('ceoRiderPending')).rows;RWLoad.snapSet('ceo_rc',rcs);renderRc()}catch(e){$('rcl').innerHTML='<div class="mu bd">'+esc(e.message)+'</div>'}}
+async function loadRc(){const sn=RWLoad.snapGet('ceo_rc');if(sn&&!rcs.length){rcs=sn;try{renderRc()}catch(e){}}try{RWLoad.quiet=!!(sn||rcs.length);rcs=(await api('ceoRiderPending')).rows;RWLoad.snapSet('ceo_rc',rcs);renderRc()}catch(e){$('rcl').innerHTML='<div class="mu bd">'+esc(e.message)+'</div>'}}
 function rcBadge(x){return x.ceo?'<span class="bg go">Received '+money(x.ceo.amt)+' &middot; manager approval pending</span>':'<span class="bg wn">Pending</span>'}
 function renderRc(){$('rcl').innerHTML=rcs.map(x=>{const t=x.totals,o=rcOpen===x.date;
  return '<div class="rci'+(o?' on':'')+'"><div class="li" data-d="'+esc(x.date)+'" onclick="rcToggle(this.dataset.d)"><span class="av">&#128757;</span><span class="nm">Report '+esc(x.date)+(x.today?' <span class="mu">(today)</span>':'')+'<br><span class="mu">Delivered '+t.delivered+' &middot; </span>'+rcBadge(x)+'</span><b>Rs '+money(t.cash)+'</b></div>'+(o?rcDetail(x):'')+'</div>'}).join('')||'<div class="mu">No pending rider report. Everything is approved by the manager.</div>'}
@@ -215,7 +218,7 @@ async function rcRecv(btn){const d=btn.dataset.d,x=rcs.find(r=>r.date===d),amt=$
  try{await api('ceoRiderRecv',{date:d,recv:$('rcd').value,amount:amt,expected:x.totals.cash,note:$('rcn').value});window.FRESH=1;await loadRc();window.FRESH=0}catch(e){btn.disabled=false;alert(e.message)}}
 
 /* parties + vendors */
-async function loadBals(t){try{bals[t]=(await api(t==='party'?'parties':'vendors')).rows;$(t==='party'?'ptl':'vtl').innerHTML=bals[t].map(x=>'<option value="'+esc(x.n)+'">').join('');renderBals(t)}catch(e){alert(e.message)}}
+function loadBals(t){return swr(t==='party'?'parties':'vendors','ceo_'+t,r=>{bals[t]=r.rows;$(t==='party'?'ptl':'vtl').innerHTML=bals[t].map(x=>'<option value="'+esc(x.n)+'">').join('');renderBals(t)})}
 function renderBals(t){const f=$('f-'+t).value.toLowerCase(),l=bals[t].filter(x=>x.n.toLowerCase().includes(f)).sort((a,b)=>b.bal-a.bal),tot=bals[t].reduce((s,x)=>s+(x.bal>0?x.bal:0),0);
  $('pt-'+t).textContent='Total '+money(tot);
  $(t==='party'?'pb':'vb').innerHTML=l.map(x=>'<div class="li'+(x.n===cur[t]?' on':'')+'" data-n="'+esc(x.n)+'" onclick="openKhata(\''+t+'\',this.dataset.n)"><span class="av">'+ini(x.n)+'</span><span class="nm">'+esc(x.n)+'</span><b class="'+(x.bal>0?(t==='party'?'bd':'wn'):'ok')+'">'+money(x.bal)+'</b></div>').join('')||'<div class="empty">None found.</div>'}
@@ -232,7 +235,7 @@ function khataHtml(t,n,r,fr,to){const P=t==='party',tb=r.tables[0]||{rows:[]},S=
  (rows.map(x=>{const o=/\(old khata\)\s*$/.test(x[1]),d=String(x[1]).replace(/\s*\(old khata\)\s*$/,'');return '<tr'+(o?' class="old"':'')+'><td style="white-space:nowrap">'+esc(x[0]||'-')+'</td><td>'+esc(d)+(o?' <span class="bg">Old</span>':'')+'</td><td class="n">'+(x[2]?money(x[2]):'')+'</td><td class="n">'+(x[3]?money(x[3]):'')+'</td><td class="n"><b>'+money(x[4])+'</b></td></tr>'}).join('')||'<tr><td colspan="5" class="empty">No entries in these dates.</td></tr>')+'</tbody></table></div>'}
 
 /* stock */
-async function loadStock(){try{stk=(await api('stock')).rows;$('st-n').textContent=stk.length+' products';renderStock();if(!$('skb').innerHTML)openSK('')}catch(e){alert(e.message)}}
+function loadStock(){return swr('stock','ceo_stock',r=>{stk=r.rows;$('st-n').textContent=stk.length+' products';renderStock();if(!$('skb').innerHTML)openSK('')})}
 function renderStock(){const f=$('sf2').value.toLowerCase();$('sb').innerHTML=stk.filter(x=>String(x.n).toLowerCase().includes(f)).map(x=>'<div class="li" data-p="'+esc(x.n)+'" onclick="openSK(this.dataset.p)"><span class="nm">'+esc(x.n)+'</span><span class="bg '+(x.stock<=0?'bad':x.stock<=5?'wn':'ok')+'">'+x.stock+'</span></div>').join('')||'<div class="empty">None found.</div>'}
 async function openSK(p){p=String(p||'').trim();$('skb').innerHTML='<div class="ld">Loading...</div>';$('skt').textContent=p||'New stock arrivals';
  try{const r=await api('stockLedger',{product:p});
@@ -244,10 +247,10 @@ async function openSK(p){p=String(p||'').trim();$('skb').innerHTML='<div class="
 
 /* cash */
 const cl=o=>Object.keys(o||{}).map(k=>'<div class="cl"><span>'+esc(k)+'</span><b>'+money(o[k])+'</b></div>').join('')||'<div class="mu">Nothing yet</div>';
-async function loadCash(){try{const c=await api('cash');setM('c1',money(c.inHand));$('c2').textContent=money(c.today.i)+' / '+money(c.today.o);$('c3').textContent=money(c.month.i);$('c4').textContent=money(c.month.o);
+function loadCash(){return swr('cash','ceo_cash',c=>{setM('c1',money(c.inHand));$('c2').textContent=money(c.today.i)+' / '+money(c.today.o);$('c3').textContent=money(c.month.i);$('c4').textContent=money(c.month.o);
  $('cbi').innerHTML=cl(c.month.inCats);$('cbo').innerHTML=cl(c.month.outCats);
  $('cel').innerHTML=c.exp.map(x=>'<tr><td style="white-space:nowrap">'+esc(x.date)+'</td><td>'+esc(x.cat)+(x.note?'<br><span class="mu">'+esc(x.note)+'</span>':'')+'</td><td class="n"><b>'+money(x.amt)+'</b></td></tr>').join('')||'<tr><td class="empty">No expenses yet.</td></tr>';
- $('cpl').innerHTML=c.pays.map(x=>'<tr><td style="white-space:nowrap">'+esc(x.date)+'</td><td>'+esc(x.name)+'<br><span class="mu">'+(x.kind==='ONLINE'?'Online weekly':x.kind==='PARTY'?'Party':x.kind==='ADVANCE'?'Customer advance':esc(x.kind||''))+(x.note?' &middot; '+esc(x.note):'')+'</span></td><td class="n"><b>'+money(x.amt)+'</b></td></tr>').join('')||'<tr><td class="empty">No payments yet.</td></tr>'}catch(e){alert(e.message)}}
+ $('cpl').innerHTML=c.pays.map(x=>'<tr><td style="white-space:nowrap">'+esc(x.date)+'</td><td>'+esc(x.name)+'<br><span class="mu">'+(x.kind==='ONLINE'?'Online weekly':x.kind==='PARTY'?'Party':x.kind==='ADVANCE'?'Customer advance':esc(x.kind||''))+(x.note?' &middot; '+esc(x.note):'')+'</span></td><td class="n"><b>'+money(x.amt)+'</b></td></tr>').join('')||'<tr><td class="empty">No payments yet.</td></tr>'})}
 
 /* reports */
 const REPS=[['party','Party khata - one party','ptl'],['party','Party khata - all parties',''],['vendor','Vendor khata - one vendor','vtl'],['vendor','Vendor khata - all vendors',''],['expense','Expenses report',''],['cash','Cash flow report',''],['stock','Stock report',''],['sales','Online orders report','']];

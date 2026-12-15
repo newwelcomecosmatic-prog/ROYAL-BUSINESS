@@ -1,7 +1,7 @@
 {
  "name": "Royal CEO",
  "short_name": "CEO",
- "description": "Overview and reports (view only)",
+ "description": "Overview and reports",
  "id": "./CEO.html",
  "start_url": "./CEO.html",
  "scope": "./CEO.html",
