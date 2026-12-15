@@ -31,7 +31,7 @@ label.m{display:block;margin:10px 0 4px;color:var(--mu);font-size:12px}
 #tb{display:none}#dp{display:none}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}.tbl th{text-align:left;color:var(--mu);font-weight:600;padding:9px 8px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--cd)}.tbl td{padding:8px;border-bottom:1px solid var(--bd);vertical-align:middle}.tbl tr{cursor:pointer}.tbl tr:hover{background:var(--bg)}.tbl tr.sel{background:var(--soft)}
 a.wa2{background:#25D366;color:#fff;text-decoration:none;font-weight:600;font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap}
-@media(min-width:1000px){#bn{display:none}main{max-width:none;display:grid;grid-template-columns:210px minmax(0,1fr) 400px;gap:16px;padding:16px 20px}#tb{display:flex;flex-direction:column;gap:6px;align-self:start;position:sticky;top:76px}#tb button{flex-direction:row;gap:12px;border-radius:12px;padding:11px 14px;font-size:14px;text-align:left}#tb button.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--ac)}#tb .nb{position:static;margin-left:auto}#dp{display:block;position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto}#dp .c{margin:0}.chips{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){#bn{display:none}main{max-width:none;display:grid;grid-template-columns:200px minmax(0,1fr) 360px;gap:16px;padding:16px 20px}#tb{display:flex;flex-direction:column;gap:6px;align-self:start;position:sticky;top:76px}#tb button{flex-direction:row;gap:12px;border-radius:12px;padding:11px 14px;font-size:14px;text-align:left}#tb button.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--ac)}#tb .nb{position:static;margin-left:auto}#dp{display:block;position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto}#dp .c{margin:0}.chips{grid-template-columns:repeat(3,1fr)}}
 .rw{background:var(--cd);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);padding:9px 11px;margin-bottom:8px;cursor:pointer}.rw:active{background:var(--soft)}
 .rw .l1{display:flex;align-items:center;gap:7px}.rw .no{font-weight:800;white-space:nowrap}.rw .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rw .am{font-weight:800;white-space:nowrap;color:var(--prd)}
 .rw .l2{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--mu);flex-wrap:wrap}.rw .l2 .bg{font-size:11px;padding:2px 8px}.rw .l3{margin-top:5px;font-size:12px;color:#9A3D0A;background:var(--acs);border-radius:8px;padding:4px 8px}
@@ -45,14 +45,36 @@ html.emb [onclick="logout()"]{display:none!important}
 .tl .ic{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}.tl .ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tl .ic.wh{background:#14166E}.tl .ic.bx{background:#9B0F1B}.tl .ic.tr{background:#0E8F63}.tl .ic.ok{background:var(--ok)}.tl .ic.bad{background:var(--bad)}.tl .ic.go{background:var(--go)}
 .tl b{display:block;font-size:13.5px}.tl small{color:var(--mu);font-size:12px}.tl li.now b{color:var(--prd)}.tl li.now .ic{box-shadow:0 0 0 4px var(--soft)}
+
+/* layout v2: search in the header, summary tiles, cards with a status stripe */
+.top{flex-wrap:wrap;row-gap:10px}.top .tt{min-width:0}
+.hs{order:5;flex:1 1 100%;display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:0 12px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.hs svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--mu);stroke-width:2.2;stroke-linecap:round}
+.hs input{border:0;background:transparent;padding:10px 0;box-shadow:none!important;font-size:15px}
+@media(min-width:1000px){.top{flex-wrap:nowrap;padding:10px 20px}.hs{order:0;flex:0 1 520px;margin-left:24px}}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.sum div{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;min-width:0}
+.sum small{display:block;color:var(--mu);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum b{font-size:16px;white-space:nowrap}
+.sum .ok b{color:var(--ok)}.sum .bad b{color:var(--bad)}
+@media(min-width:1000px){.sum div{padding:10px 14px}.sum b{font-size:20px}.sum small{font-size:12px}}
+.rw{display:flex;gap:8px;padding:10px 10px 10px 12px;border-left:4px solid var(--bd)}
+.rw.s-ok{border-left-color:var(--ok)}.rw.s-bad{border-left-color:var(--bad)}.rw.s-go{border-left-color:var(--go)}.rw.s-wn{border-left-color:var(--wn)}
+.rw .rm{flex:1;min-width:0}.rw .ra{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px}
+.rw .l1{gap:6px}.rw .no{color:var(--pr)}.rw .nm{font-weight:600}
+.rw .l2{margin-top:3px}.rw .l2.st{margin-top:6px}
+.rw .wab{margin:0}.rw .am small{font-weight:600;color:var(--mu);font-size:11px;margin-right:2px}
+.tbl td{padding:7px 8px}.tbl td:first-child{box-shadow:inset 4px 0 0 var(--bd)}
+.tbl tr.s-ok td:first-child{box-shadow:inset 4px 0 0 var(--ok)}.tbl tr.s-bad td:first-child{box-shadow:inset 4px 0 0 var(--bad)}.tbl tr.s-go td:first-child{box-shadow:inset 4px 0 0 var(--go)}.tbl tr.s-wn td:first-child{box-shadow:inset 4px 0 0 var(--wn)}
+.tbl td:nth-child(2) .mu{white-space:nowrap}.tbl th{white-space:nowrap}
+.tbl .px1{color:var(--mu);font-size:12px;margin-top:3px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
 <div id="lg"><div class="lc"><img src="icon-track-192.png" alt=""><h1>Order Tracking</h1><p>Royal Welcome</p><div class="l"><label class="m">Your name</label><input id="un" autocomplete="username"><label class="m">PIN</label><input id="pin" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter')login()"></div>
 <button class="b" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:10px"></div></div></div>
-<div id="ap" hidden><div class="top"><img src="icon-track-192.png" alt=""><div><b>Order Tracking</b><small id="who"></small></div><span class="sp"></span><small id="upd"></small><button class="ib" id="rfb" onclick="manualRefresh()" title="Refresh">&#8635;</button><button class="ib" onclick="logout()" title="Log out">&#10162;</button></div>
+<div id="ap" hidden><div class="top"><img src="icon-track-192.png" alt=""><div class="tt"><b>Order Tracking</b><small id="who"></small></div><label class="hs"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" enterkeyhint="search" placeholder="Order no, phone, tracking or name" onkeydown="if(event.key==='Enter'){this.blur();go()}"></label><span class="sp"></span><small id="upd"></small><button class="ib" id="rfb" onclick="manualRefresh()" title="Refresh">&#8635;</button><button class="ib" onclick="logout()" title="Log out">&#10162;</button></div>
 <main><nav id="tb"></nav><section id="mid">
-<div id="sv" class="c"><input id="q" placeholder="Search order no, phone or tracking number" onkeydown="if(event.key==='Enter')go()"><button class="b" onclick="go()">Search</button><button class="b s" id="sy" onclick="sync()">Update status from PostEx</button><div id="sm" class="mu" style="margin-top:6px"></div></div>
+<div id="sv" class="c"><button class="b" onclick="go()">Search</button><button class="b s" id="sy" onclick="sync()">Update status from PostEx</button><div id="sm" class="mu" style="margin-top:6px"></div></div>
 <div id="lv" class="c" hidden><h2>Lahore parcels</h2><div class="r"><div><label class="m">From</label><input id="lf" type="date"></div><div><label class="m">To</label><input id="lt" type="date"></div></div><div class="r"><button class="b" onclick="loadBy('l')">Show</button><button class="b s" onclick="clrDates('lf','lt','l')">All dates</button></div></div>
 <div id="tv" hidden><div id="chips" class="chips"></div><div id="tf" class="c" hidden><h2 id="tft"></h2><div class="r"><div><label class="m">From</label><input id="sf" type="date"></div><div><label class="m">To</label><input id="st" type="date"></div></div><div class="r"><button class="b" onclick="loadBy('t')">Show</button><button class="b s" onclick="backStatus()">&larr; All statuses</button></div></div></div>
 <div id="bar" class="bar"><span id="cnt"></span><span class="bb"><button class="b sm s" onclick="manualRefresh()">&#8635; Refresh</button><button class="b sm" id="pdfb" onclick="pdfCur()">&#11015; PDF</button></span></div>
@@ -104,11 +126,16 @@ async function sync(){$('sy').disabled=true;$('sm').textContent='Updating from P
 let hlBy='';
 const WAI='<svg viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 011 1v12a1 1 0 01-1 1H9l-5 4V4a1 1 0 011-1z"/></svg>';
 function hsBlock(x){return (x.hls||[]).map(h=>{const own=h.by.toLowerCase()===L.user.toLowerCase();return '<div class="hn"><b>&#9733; '+esc(h.by)+':</b> '+esc(h.note)+(own||L.admin?'<button class="x" data-n="'+x.no+'" data-by="'+esc(h.by)+'" onclick="hlX(this)">&times; remove</button>':'')+'</div>'}).join('')}
+const sCls=s=>String(s||'').trim()?cls(String(s).trim()):'nb';
 function row(x){const hs=x.hls||[],on=hs.length>0,c=x.cust,f=c?c.d+c.r+c.c:0,good=f&&c.d/f>0.5;
  const hist=c?'<span class="ch '+(f?(good?'ok':'bad'):'new')+'" data-p="'+esc(x.phone)+'" title="Orders before this" onclick="hist(this,event)">'+(f?(good?'&#10003; ':'&#10007; '):'')+c.t+(c.t>1?' orders':' order')+'</span>':'';
- return '<div class="rw" data-n="'+x.no+'" onclick="openD(this.dataset.n)"><div class="l1"><button class="star'+(on?' on':'')+'" data-n="'+x.no+'" onclick="event.stopPropagation();star(this)" title="Highlight">'+(on?'&#9733;':'&#9734;')+'</button><b class="no">#'+x.no+'</b><span class="nm">'+esc(x.name)+'</span><span class="am">'+money(x.cod)+'</span></div>'+
- '<div class="l2"><span>'+esc(x.phone)+'</span><span>&middot; '+esc(x.city)+'</span>'+badge(x.status)+hist+'<a class="wab" target="_blank" onclick="event.stopPropagation()" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'" title="WhatsApp">'+WAI+'</a></div>'+
- pxLine(x)+(cur==='h'&&hs.length?'<div class="l3">&#9733; '+esc(hs[0].by)+': '+esc(hs[0].note)+(hs.length>1?' (+'+(hs.length-1)+' more)':'')+'</div>':'')+'</div>'}
+ return '<div class="rw s-'+sCls(x.status)+'" data-n="'+x.no+'" onclick="openD(this.dataset.n)"><div class="rm"><div class="l1"><b class="no">#'+x.no+'</b><span class="nm">'+esc(x.name)+'</span><span class="am"><small>Rs</small>'+money(x.cod)+'</span></div>'+
+ '<div class="l2"><span>'+esc(x.city)+'</span><span>&middot; '+esc(x.phone)+'</span>'+(x.date?'<span>&middot; '+esc(x.date)+'</span>':'')+'</div>'+
+ '<div class="l2 st">'+badge(x.status)+hist+'</div>'+
+ pxLine(x)+(cur==='h'&&hs.length?'<div class="l3">&#9733; '+esc(hs[0].by)+': '+esc(hs[0].note)+(hs.length>1?' (+'+(hs.length-1)+' more)':'')+'</div>':'')+'</div>'+
+ '<div class="ra"><button class="star'+(on?' on':'')+'" data-n="'+x.no+'" onclick="event.stopPropagation();star(this)" title="Highlight">'+(on?'&#9733;':'&#9734;')+'</button><a class="wab" target="_blank" onclick="event.stopPropagation()" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'" title="WhatsApp">'+WAI+'</a></div></div>'}
+function summary(a){if(!a.length)return '';let cod=0,d=0,r=0;a.forEach(x=>{cod+=+x.cod||0;const k=sCls(x.status);if(k==='ok')d++;else if(k==='bad')r++});
+ return '<div class="sum"><div><small>Orders</small><b>'+a.length+'</b></div><div><small>Total COD</small><b>'+money(cod)+'</b></div><div class="ok"><small>Delivered</small><b>'+d+'</b></div><div class="bad"><small>Return / cancel</small><b>'+r+'</b></div></div>'}
 function openD(n){const x=idx[n];if(!x)return;if(wide()){pick(n);return}$('dmb').innerHTML=card(x)+'<button class="b s" onclick="$(\'dm\').hidden=true">Close</button>';$('dm').hidden=false;pxLoad(x)}
 function star(b){hlNo=+b.dataset.n;const mine=HLS[hlNo];$('hmt').textContent='Highlight order #'+hlNo;$('hmn').value=mine||'';$('hmr').hidden=mine===undefined;$('hm').hidden=false}
 function hlX(b){const by=b.dataset.by;hlNo=+b.dataset.n;if(confirm('Remove the highlight made by '+by+'?'))hlOff(by)}
@@ -150,15 +177,15 @@ function tab(n){cur=n;nav();$('sv').hidden=n!=='s';$('lv').hidden=n!=='l';$('tv'
   else if(n==='t'){$('chips').hidden=!!stSel;$('tf').hidden=!stSel;if(!stSel){$('chips').innerHTML=(L.statuses||[]).map(s=>'<button class="chip" data-s="'+esc(s.s)+'" onclick="pickStatus(this.dataset.s)"><i class="'+cls(s.s)+'"></i>'+esc(s.s)+'<b>'+s.n+'</b></button>').join('')||'<div class="c mu">No orders yet.</div>';empty=''}
    else{$('tft').textContent='Status: '+stSel;title='Status: '+stSel;sub=rng($('sf').value,$('st').value);if(BY.t)list=BY.t.rows;else{empty='Loading...';loadBy('t')}}}
   curList=list;curTitle=title;curSub=sub;$('bar').hidden=false;$('pdfb').hidden=!(n!=='s'&&list.length);$('cnt').textContent=list.length?(list.length+' order'+(list.length>1?'s':'')+(n==='l'&&BY.l&&BY.l.total>list.length?' (showing '+list.length+' of '+BY.l.total+')':n==='t'&&BY.t&&BY.t.total>list.length?' (showing '+list.length+' of '+BY.t.total+')':'')):'';
-  idx={};list.forEach(x=>idx[x.no]=x);$('res').innerHTML=head+(list.length?(wide()?table(list):cards(list)):(empty?'<div class="c mu">'+empty+'</div>':''));
+  idx={};list.forEach(x=>idx[x.no]=x);head=summary(list);$('res').innerHTML=head+(list.length?(wide()?table(list):cards(list)):(empty?'<div class="c mu">'+empty+'</div>':''));
   if(wide()){if(sel&&idx[sel])pick(sel);else $('dp').innerHTML='<div class="mu" style="padding:8px">Select an order to see its detail here.</div>'}}
 async function loadBy(k){const p=k==='l'?{kind:'lahore',from:$('lf').value,to:$('lt').value}:{kind:'status',status:stSel,from:$('sf').value,to:$('st').value};
  try{const r=await api('trackBy',p);r.rows.forEach(x=>{if(x.hl!==null&&x.hl!==undefined)HLS[x.no]=x.hl});BY[k]=r;if(cur===k)tab(k)}catch(e){alert(e.message)}}
 function clrDates(a,b,k){$(a).value='';$(b).value='';BY[k]=null;tab(k)}
 function pickStatus(s){stSel=s;BY.t=null;$('sf').value='';$('st').value='';tab('t')}
 function backStatus(){stSel='';BY.t=null;tab('t')}
-function table(a){return '<div class="c" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th></th><th>Order</th><th>Customer</th><th>City</th><th>Status</th><th>Tracking</th><th>COD</th><th>History</th><th></th></tr></thead><tbody>'+a.map(x=>{const on=(x.hls||[]).length>0;
-  return '<tr data-n="'+x.no+'" onclick="pick(this.dataset.n)"><td><button class="star'+(on?' on':'')+'" data-n="'+x.no+'" onclick="event.stopPropagation();star(this)">'+(on?'&#9733;':'&#9734;')+'</button></td><td><b>#'+x.no+'</b><br><span class="mu">'+esc(x.date)+'</span></td><td>'+esc(x.name)+'<br><span class="mu">'+esc(x.phone)+'</span></td><td>'+esc(x.city)+'</td><td>'+badge(x.status)+(x.px&&x.px.last&&x.delivery!=='RIDER'?'<div class="mu" style="margin-top:3px">'+esc(x.px.last)+(x.px.at?' &middot; '+esc(x.px.at):'')+'</div>':'')+'</td><td>'+esc(x.tracking||'-')+'</td><td><b>'+money(x.cod)+'</b></td><td>'+cb(x)+'</td><td><a class="wa2" target="_blank" onclick="event.stopPropagation()" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'">WhatsApp</a></td></tr>'}).join('')+'</tbody></table></div>'}
+function table(a){return '<div class="c" style="padding:0;overflow:auto"><table class="tbl"><thead><tr><th></th><th>Order</th><th>Customer</th><th>City / tracking</th><th>Status</th><th>COD</th><th>History</th><th></th></tr></thead><tbody>'+a.map(x=>{const on=(x.hls||[]).length>0;
+  return '<tr class="s-'+sCls(x.status)+'" data-n="'+x.no+'" onclick="pick(this.dataset.n)"><td><button class="star'+(on?' on':'')+'" data-n="'+x.no+'" onclick="event.stopPropagation();star(this)">'+(on?'&#9733;':'&#9734;')+'</button></td><td><b>#'+x.no+'</b><br><span class="mu">'+esc(x.date)+'</span></td><td>'+esc(x.name)+'<br><span class="mu">'+esc(x.phone)+'</span></td><td>'+esc(x.city)+'<br><span class="mu">'+esc(x.tracking||'-')+'</span></td><td>'+badge(x.status)+(x.px&&x.px.last&&x.delivery!=='RIDER'?'<div class="px1" title="'+esc(x.px.last+(x.px.at?' · '+x.px.at:''))+'">'+esc(x.px.last)+(x.px.at?' &middot; '+esc(x.px.at):'')+'</div>':'')+'</td><td><b>'+money(x.cod)+'</b></td><td>'+cb(x)+'</td><td><a class="wab" target="_blank" onclick="event.stopPropagation()" href="https://wa.me/'+waNum(x.phone)+'?text='+encodeURIComponent(msg(x))+'" title="WhatsApp">'+WAI+'</a></td></tr>'}).join('')+'</tbody></table></div>'}
 function pick(n){sel=+n;const x=idx[n];if(!x)return;$('dp').innerHTML=card(x);pxLoad(x);document.querySelectorAll('.tbl tr').forEach(r=>r.classList.toggle('sel',r.dataset.n===String(n)))}
 let wasWide=wide();window.addEventListener('resize',()=>{if(wide()!==wasWide){wasWide=wide();if(L)tab(cur)}});
 const loadJs=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('load'));document.head.appendChild(e)});
