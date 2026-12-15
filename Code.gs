@@ -48,7 +48,8 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Royal Business')
     .addItem('1. Create tabs (once)', 'setupTabs').addItem('2. Set PostEx token', 'setToken').addItem('3. Set app PIN', 'setPin')
     .addItem('4. Test PostEx connection', 'testPostEx').addSeparator()
-    .addItem('Sync PostEx now', 'syncMenu').addItem('Enable auto-sync (30 min)', 'enableAuto').addItem('Disable auto-sync', 'disableAuto').addToUi();
+    .addItem('Sync PostEx now', 'syncMenu').addItem('Enable auto-sync (30 min)', 'enableAuto').addItem('Disable auto-sync', 'disableAuto')
+    .addSeparator().addItem('Hide helper tabs', 'hideHelperTabs').addItem('Show all tabs', 'showAllTabs').addToUi();
 }
 function setupTabs() {   // safe to run again: never deletes data; each tab is done separately so one failure does not stop the rest
   const ss = SpreadsheetApp.getActive(), done = [], failed = [];
