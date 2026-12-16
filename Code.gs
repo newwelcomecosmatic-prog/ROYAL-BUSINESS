@@ -48,7 +48,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Royal Business')
     .addItem('1. Create tabs (once)', 'setupTabs').addItem('2. Set PostEx token', 'setToken').addItem('3. Set app PIN', 'setPin')
     .addItem('4. Test PostEx connection', 'testPostEx').addSeparator()
-    .addItem('Sync PostEx now', 'syncMenu').addItem('Enable auto-sync (30 min)', 'enableAuto').addItem('Disable auto-sync', 'disableAuto')
+    .addItem('Sync PostEx now', 'syncMenu').addItem('Enable auto-sync (15 min)', 'enableAuto').addItem('Disable auto-sync', 'disableAuto')
     .addSeparator().addItem('Hide helper tabs', 'hideHelperTabs').addItem('Show all tabs', 'showAllTabs').addToUi();
 }
 function setupTabs() {   // safe to run again: never deletes data; each tab is done separately so one failure does not stop the rest
@@ -86,7 +86,7 @@ function saveSecrets() {
 }
 function setToken() { ask_('PostEx merchant API token', 'POSTEX_TOKEN'); }
 function setPin() { ask_('App PIN (give it to your team)', 'APP_PIN'); }
-function enableAuto() { disableAuto(); ScriptApp.newTrigger('autoTick').timeBased().everyMinutes(30).create(); say_('Auto-sync ON (every 30 min).'); }
+function enableAuto() { disableAuto(); ScriptApp.newTrigger('autoTick').timeBased().everyMinutes(15).create(); say_('Auto-sync ON (every 15 min).'); }
 function disableAuto() { ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'autoTick') ScriptApp.deleteTrigger(t); }); }
 function autoTick() { try { syncPostEx_(); } catch (e) { Logger.log(e.message); } }
 function syncMenu() { try { const r = syncPostEx_(); say_('Tracking found: ' + r.tracked + '\nStatus updated: ' + r.updated + (r.diag ? '\n\n' + r.diag : '')); } catch (e) { say_(e.message); } }

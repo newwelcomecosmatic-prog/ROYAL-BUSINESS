@@ -111,20 +111,35 @@ const RIDER_PHONE='03228840467',WA='https://wa.me/923096302212',SITE='https://ro
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');const $=i=>document.getElementById(i);const money=n=>Number(n||0).toLocaleString('en-US');
 let user='',pin='',L=null,HLS={},cur='s',sres=[],searched=false,hlNo=0,idx={},sel=0,curList=[],curTitle='',curSub='',stSel='',BY={l:null,t:null};
 const wide=()=>window.matchMedia('(min-width:1000px)').matches,SNAP=()=>'trk_'+user.toLowerCase();
-async function api(a,x){if(typeof API==='undefined')throw new Error('config.js did not load. It must be next to this file in the repo.');let r,t;try{r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,u:user,pin},x||{}))});t=await r.text()}catch(e){throw new Error('Cannot reach server ('+e.message+'). Check internet and the URL in config.js.')}
+async function api(a,x){if(navigator.onLine===false)throw new Error('No internet connection.');if(typeof API==='undefined')throw new Error('config.js did not load. It must be next to this file in the repo.');let r,t;try{r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({a,u:user,pin},x||{}))});t=await r.text()}catch(e){throw new Error('Cannot reach server ('+e.message+'). Check internet and the URL in config.js.')}
  let j;try{j=JSON.parse(t)}catch(e){throw new Error('Server returned a web page. Check the config.js URL and that Web App access is Anyone.')}if(j.error)throw new Error(j.error);return j}
 function badge(s){s=String(s||'').trim();if(!s)return '<span class="bg">Not booked</span>';const c=/^delivered$/i.test(s)?'ok':/return|cancel|cancal|expire/i.test(s)?'bad':/out|picked|transit|dispatch/i.test(s)?'go':'wn';return '<span class="bg '+c+'">'+esc(s)+'</span>'}
 
-function logout(){try{localStorage.removeItem(SNAP());sessionStorage.clear()}catch(e){}location.reload()}
+/* ---------- all orders on the phone: search and lists work at once, and without internet ---------- */
+let ALL=null,allBusy=false,allOff=false;const AKEY=()=>'trk_all_'+user.toLowerCase(),A_EVERY=15*60000,dig=v=>String(v==null?'':v).replace(/\D/g,'');
+function allSet(j){const k=j.k||[];ALL={t:j.t||Date.now(),days:j.days||0,rows:(j.r||[]).map(a=>{const o={};k.forEach((f,i)=>{if(a[i]!==null&&a[i]!==undefined)o[f]=a[i]});return o})}}
+function allRead(){try{const j=JSON.parse(localStorage.getItem(AKEY())||'null');if(j&&j.r)allSet(j)}catch(e){}}
+async function allLoad(force){if(allBusy||allOff||!user||!navigator.onLine)return;if(!force&&ALL&&Date.now()-ALL.t<A_EVERY)return;allBusy=true;
+ try{const j=await api('trackAll');allSet(j);try{localStorage.setItem(AKEY(),JSON.stringify(j))}catch(e){}offNote()}catch(e){if(/unknown action|not allowed/i.test(e.message)){ALL=null;allOff=true}}finally{allBusy=false}}
+function offNote(){if(!$('upd'))return;if(!navigator.onLine)$('upd').textContent='Offline'+(ALL?' · data '+stamp(ALL.t):'')}
+function enrich(a){const m={};['hl','out','recent'].forEach(k=>((L&&L[k])||[]).forEach(x=>m[x.no]=x));return a.map(x=>m[x.no]?Object.assign({},x,{hls:m[x.no].hls,px:m[x.no].px,cust:m[x.no].cust}):x)}
+function localFind(q){if(!ALL)return null;const dq=dig(q),lq=q.toLowerCase();
+ return enrich(ALL.rows.filter(x=>(dq&&(String(x.no)===dq||dig(x.tracking)===dq||(dq.length>=7&&dig(x.phone).indexOf(dq)>=0)))||String(x.name||'').toLowerCase().indexOf(lq)>=0).slice(0,100))}
+function localBy(k){if(!ALL)return null;const a=k==='l'?$('lf').value:$('sf').value,b=k==='l'?$('lt').value:$('st').value,inD=x=>(!a||String(x.date)>=a)&&(!b||String(x.date)<=b);
+ const r=ALL.rows.filter(x=>inD(x)&&(k==='l'?x.delivery==='RIDER':String(x.status||'').trim().toLowerCase()===stSel.toLowerCase()));return {rows:enrich(r.slice(0,300)),total:r.length}}
+addEventListener('online',()=>{if(L){$('upd').textContent=stamp(Date.now());bgRefresh()}});addEventListener('offline',offNote);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&L)allLoad()});
+setInterval(()=>{if(document.visibilityState==='visible'&&L)allLoad()},60000);
+function logout(){try{localStorage.removeItem(SNAP());localStorage.removeItem(AKEY());sessionStorage.clear()}catch(e){}location.reload()}
 function waNum(p){const d=String(p||'').replace(/\D/g,'');if(d.indexOf('92')===0)return d;if(d[0]==='0')return '92'+d.slice(1);if(d.length===10&&d[0]==='3')return '92'+d;return d}
-function detail(x){const it=String(x.items||'').split(',').map(s=>s.trim()).filter(Boolean);return '🧾 *Order Detail*\n'+(it.length?it.map(s=>'▫️ '+s).join('\n')+'\n':'')+'\n💰 *Total COD: Rs '+money(x.cod)+'*'}
-function msg(x){const st=String(x.status||'').trim(),L='━━━━━━━━━━━━━━',top='👑 *ROYAL WELCOME*\n'+L+'\n\nAssalam o Alaikum *'+x.name+'*,\n\n',
- end='\n\n'+L+'\n💬 Kisi bhi sawal ke liye WhatsApp karein:\n'+WA+'\n🌐 Hamari website: '+SITE+'\n\n_Royal Welcome par shopping karne ka shukriya!_ 🌸',ord='*#'+x.no+'*';
- if(/^delivered$/i.test(st))return top+'✅ Aapka order '+ord+' deliver ho chuka hai.\nHumein umeed hai aapko products pasand aayein ge! 😊\n\n'+detail(x)+end;
- if(/^(returned|cancel+ed|cancal)$/i.test(st))return top+'↩️ Aapka order '+ord+' wapis (return) ho gaya hai.\nAgar dobara mangwana ho to humein WhatsApp kar dein.\n\n'+detail(x)+end;
- if(x.delivery==='RIDER')return top+'🛵 Aapka order '+ord+' process mein hai.\nAapko *48 ghanton* ke andar parcel mil jayega.\n📞 Rider ka number: '+RIDER_PHONE+'\n\n'+detail(x)+'\n\n🙏 Meherbani kar ke parcel receive karte waqt payment tayyar rakhein.'+end;
- if(!x.tracking)return top+'📦 Aapka order '+ord+' process mein hai.\nParcel jald rawana kar diya jayega.\n\n'+detail(x)+end;
- return top+'🚚 Aapka order '+ord+' rawana ho chuka hai.\n📍 Status: *'+(st||'Booked')+'*\n🔖 Tracking ID: *'+x.tracking+'*\n🔗 Parcel yahan track karein (Tracking ID copy kar ke paste karein):\n'+TRK+'\n\n'+detail(x)+'\n\n🙏 Meherbani kar ke parcel receive karte waqt payment tayyar rakhein.'+end}
+function detail(x){const it=String(x.items||'').split(',').map(s=>s.trim()).filter(Boolean);return '*Order Detail*\n'+(it.length?it.map(s=>'- '+s).join('\n')+'\n':'')+'\n*Total COD: Rs '+money(x.cod)+'*'}
+function msg(x){const st=String(x.status||'').trim(),L='━━━━━━━━━━━━━━',top='*ROYAL WELCOME*\n'+L+'\n\nAssalam o Alaikum *'+x.name+'*,\n\n',
+ end='\n\n'+L+'\nKisi bhi sawal ke liye WhatsApp karein:\n'+WA+'\nHamari website: '+SITE+'\n\n_Royal Welcome par shopping karne ka shukriya!_',ord='*#'+x.no+'*',pay='\n\nMeherbani kar ke parcel receive karte waqt payment tayyar rakhein.';
+ if(/^delivered$/i.test(st))return top+'Aapka order '+ord+' deliver ho chuka hai.\nHumein umeed hai aapko products pasand aayein ge!\n\n'+detail(x)+end;
+ if(/^(returned|cancel+ed|cancal)$/i.test(st))return top+'Aapka order '+ord+' wapis (return) ho gaya hai.\nAgar dobara mangwana ho to humein WhatsApp kar dein.\n\n'+detail(x)+end;
+ if(x.delivery==='RIDER')return top+'Aapka order '+ord+' process mein hai.\nAapko *48 ghanton* ke andar parcel mil jayega.\nRider ka number: '+RIDER_PHONE+'\n\n'+detail(x)+pay+end;
+ if(!x.tracking)return top+'Aapka order '+ord+' process mein hai.\nParcel jald rawana kar diya jayega.\n\n'+detail(x)+end;
+ return top+'Aapka order '+ord+' rawana ho chuka hai.\nStatus: *'+(st||'Booked')+'*\nTracking ID: *'+x.tracking+'*\nParcel yahan track karein (Tracking ID copy kar ke paste karein):\n'+TRK+'\n\n'+detail(x)+pay+end}
 const PXI={wh:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8M7 17h10"/>',bx:'<path d="M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4"/>',tr:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',ok:'<path d="M5 12l5 5L20 7"/>',bad:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',go:'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'};
 function pxKind(m){m=String(m||'');return /deliver(ed|y\s*success)/i.test(m)&&!/un-?deliver|attempt|waiting|out\s*for/i.test(m)?'ok':/return|cancel|refus|un-?deliver|attempt|expire/i.test(m)?'bad':/out\s*for\s*delivery|waiting\s*for\s*delivery|rider/i.test(m)?'go':/departed\s+to\s+(?!postex)|en-?route|dispatch/i.test(m)?'tr':/^at\s|booked|pick/i.test(m)?'wh':'bx'}
 const pxSvg=k=>'<svg viewBox="0 0 24 24">'+PXI[k]+'</svg>';
@@ -148,8 +163,11 @@ const emptyBox=(t,busy)=>'<div class="c emp"><div class="mw">'+(busy?M_HI:M_ZZ)+
 const cards=a=>a.map(row).join('')||emptyBox('Nothing here.');
 let qT=0,qN=0;
 /* search while typing (after a short pause), so the team does not have to press Enter on the phone keyboard */
-function qType(){clearTimeout(qT);const q=$('q').value.trim();if(!q){qN++;searched=false;tab('s');return}if(q.length<3)return;qT=setTimeout(go,600)}
-async function go(){clearTimeout(qT);const q=$('q').value.trim(),n=++qN;if(!q){searched=false;tab('s');return}if(cur!=='s'){searched=false;tab('s')}$('cnt').textContent='Searching...';try{const r=await api('search',{q});if(n!==qN)return;sres=r.rows||[];HLS=Object.assign(HLS,r.hlSet||{});searched=true;tab('s')}catch(e){if(n===qN){$('cnt').textContent='';alert(e.message)}}}
+function qType(){clearTimeout(qT);const q=$('q').value.trim();if(!q){qN++;searched=false;tab('s');return}if(ALL&&q.length>=2){qN++;sres=localFind(q);searched=true;tab('s')}if(q.length<3)return;qT=setTimeout(go,ALL?900:600)}
+/* the phone list answers at once; the server is asked too (when online) so a brand-new order or a fresh status is never missed */
+async function go(){clearTimeout(qT);const q=$('q').value.trim(),n=++qN;if(!q){searched=false;tab('s');return}if(cur!=='s'){searched=false;tab('s')}
+ const loc=localFind(q);if(loc){sres=loc;searched=true;tab('s')}if(!navigator.onLine&&loc){offNote();return}if(!loc)$('cnt').textContent='Searching...';
+ try{const r=await api('search',{q});if(n!==qN)return;sres=r.rows||[];HLS=Object.assign(HLS,r.hlSet||{});searched=true;tab('s')}catch(e){if(n===qN){if(loc)offNote();else{$('cnt').textContent='';alert(e.message)}}}}
 async function sync(){$('sy').disabled=true;$('sm').textContent='Updating from PostEx...';try{const r=await api('sync');$('sm').textContent='PostEx update done: '+r.updated+' order status updated'+(r.tracked?', '+r.tracked+' new tracking numbers found':'')+'. (This button only updates statuses. To find an order, type in the search bar above.)';await loadLists();if(searched)await go();else tab(cur)}catch(e){$('sm').textContent=e.message}$('sy').disabled=false}
 let hlBy='';
 const WAI='<svg viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 011 1v12a1 1 0 01-1 1H9l-5 4V4a1 1 0 011-1z"/></svg>';
@@ -183,13 +201,13 @@ async function pinKey(){try{const b=await crypto.subtle.digest('SHA-256',new Tex
 const snapRead=()=>{try{return JSON.parse(localStorage.getItem(SNAP())||'null')}catch(e){return null}};
 /* quiet=true: the screen already shows saved data, so only the thin bar at the top shows while fresh data loads */
 async function loadLists(fresh,quiet){RWLoad.quiet=!!quiet;try{L=await api('trackLists',fresh?{fresh:1}:{})}finally{RWLoad.quiet=0}HLS=L.hlSet||{};const h=await pinKey();try{localStorage.setItem(SNAP(),JSON.stringify({t:Date.now(),L:L,h:h}))}catch(e){}$('upd').textContent=stamp(Date.now())}
-function useSnap(sn){L=sn.L;HLS=L.hlSet||{};showApp();tab('r');$('upd').textContent='saved '+stamp(sn.t)}
-function bgRefresh(){loadLists(false,true).then(()=>tab(cur)).catch(e=>{if(/PIN|name|login/i.test(e.message))logout()})}
+function useSnap(sn){L=sn.L;HLS=L.hlSet||{};allRead();showApp();tab('r');$('upd').textContent='saved '+stamp(sn.t);offNote()}
+function bgRefresh(){if(!navigator.onLine){offNote();allRead();return}loadLists(false,true).then(()=>{tab(cur);allLoad()}).catch(e=>{if(/PIN|name|login/i.test(e.message))logout()})}
 async function login(){user=$('un').value.trim()||user;pin=$('pin').value.trim()||pin;$('le').textContent='';if(!user){$('le').textContent='Enter your name';return}
  const sn=snapRead(),h=sn&&sn.h&&sn.L?await pinKey():'';
  if(h&&h===sn.h){try{sessionStorage.setItem('tu',user);sessionStorage.setItem('pin',pin)}catch(e){}useSnap(sn);bgRefresh();return} // same name + PIN as last time: saved lists at once, fresh ones follow
- try{await loadLists();try{sessionStorage.setItem('tu',user);sessionStorage.setItem('pin',pin)}catch(e){}showApp();tab('r')}catch(e){$('le').textContent=e.message}}
-async function manualRefresh(){const b=$('rfb');b.disabled=true;b.textContent='...';try{await loadLists(true,true);if(cur==='s'&&searched){const r=await api('search',{q:$('q').value});sres=r.rows}if(cur==='l'||(cur==='t'&&stSel))await loadBy(cur);else tab(cur)}catch(e){alert(e.message)}b.disabled=false;b.innerHTML='&#8635;'}
+ try{await loadLists();try{sessionStorage.setItem('tu',user);sessionStorage.setItem('pin',pin)}catch(e){}allRead();showApp();tab('r');allLoad()}catch(e){$('le').textContent=e.message}}
+async function manualRefresh(){const b=$('rfb');b.disabled=true;b.textContent='...';try{await loadLists(true,true);allLoad(true);if(cur==='s'&&searched){const r=await api('search',{q:$('q').value});sres=r.rows}if(cur==='l'||(cur==='t'&&stSel))await loadBy(cur);else tab(cur)}catch(e){alert(e.message)}b.disabled=false;b.innerHTML='&#8635;'}
 const IC={"s": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.5-3.5\"/>", "o": "<path d=\"M3 7h11v9H3z\"/><path d=\"M14 10h4l3 3v3h-7z\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/>", "l": "<path d=\"M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>", "t": "<path d=\"M8 6h13M8 12h13M8 18h13\"/><circle cx=\"4\" cy=\"6\" r=\"1\"/><circle cx=\"4\" cy=\"12\" r=\"1\"/><circle cx=\"4\" cy=\"18\" r=\"1\"/>", "h": "<path d=\"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\"/>"};
 const NAV=[['s','Search','Search'],['r','Recent','Recent orders'],['o','Out','Out for delivery'],['l','Lahore','Lahore'],['t','Status','By status'],['h','Highlights','Highlights']];
 function nav(){const cnt={o:L.out.length,h:L.hl.length};const mk=(long)=>NAV.map(n=>'<button class="'+(n[0]===cur?'on':'')+'" onclick="tab(\''+n[0]+'\')"><svg viewBox="0 0 24 24">'+IC[n[0]]+'</svg><span>'+(long?n[2]:n[1])+'</span>'+(cnt[n[0]]?'<i class="nb">'+cnt[n[0]]+'</i>':'')+'</button>').join('');$('bn').innerHTML=mk(false);$('tb').innerHTML=mk(true)}
@@ -208,7 +226,7 @@ function tab(n){cur=n;nav();$('sv').hidden=n!=='s';$('lv').hidden=n!=='l';$('tv'
   idx={};list.forEach(x=>idx[x.no]=x);head='';$('res').innerHTML=head+(list.length?(wide()?table(list):cards(list)):(empty?emptyBox(empty,/^Loading|^Type an order/.test(empty)):''));
   if(wide()){if(sel&&idx[sel])pick(sel);else $('dp').innerHTML='<div class="mu" style="padding:8px">Select an order to see its detail here.</div>'}}
 async function loadBy(k){const p=k==='l'?{kind:'lahore',from:$('lf').value,to:$('lt').value}:{kind:'status',status:stSel,from:$('sf').value,to:$('st').value};
- try{const r=await api('trackBy',p);r.rows.forEach(x=>{if(x.hl!==null&&x.hl!==undefined)HLS[x.no]=x.hl});BY[k]=r;if(cur===k)tab(k)}catch(e){alert(e.message)}}
+ try{const r=await api('trackBy',p);r.rows.forEach(x=>{if(x.hl!==null&&x.hl!==undefined)HLS[x.no]=x.hl});BY[k]=r;if(cur===k)tab(k)}catch(e){const lb=localBy(k);if(lb){BY[k]=lb;offNote();if(cur===k)tab(k)}else alert(e.message)}}
 function clrDates(a,b,k){$(a).value='';$(b).value='';BY[k]=null;tab(k)}
 function pickStatus(s){stSel=s;BY.t=null;$('sf').value='';$('st').value='';tab('t')}
 function backStatus(){stSel='';BY.t=null;tab('t')}
