@@ -117,7 +117,7 @@ function badge(s){s=String(s||'').trim();if(!s)return '<span class="bg">Not book
 
 /* ---------- all orders on the phone: search and lists work at once, and without internet ---------- */
 let ALL=null,allBusy=false,allOff=false;const AKEY=()=>'trk_all_'+user.toLowerCase(),A_EVERY=15*60000,dig=v=>String(v==null?'':v).replace(/\D/g,'');
-function allSet(j){const k=j.k||[];ALL={t:j.t||Date.now(),days:j.days||0,rows:(j.r||[]).map(a=>{const o={};k.forEach((f,i)=>{if(a[i]!==null&&a[i]!==undefined)o[f]=a[i]});return o})}}
+function allSet(j){const k=j.k||[];ALL={t:j.t||Date.now(),days:j.days||0,rows:(j.r||[]).map(a=>{const o={};k.forEach((f,i)=>{if(a[i]!==null&&a[i]!==undefined)o[f]=a[i]});if(o.pl){o.px={last:o.pl,at:o.pa||''}}delete o.pl;delete o.pa;return o})}}
 function allRead(){try{const j=JSON.parse(localStorage.getItem(AKEY())||'null');if(j&&j.r)allSet(j)}catch(e){}}
 async function allLoad(force){if(allBusy||allOff||!user||!navigator.onLine)return;if(!force&&ALL&&Date.now()-ALL.t<A_EVERY)return;allBusy=true;
  try{const j=await api('trackAll');allSet(j);try{localStorage.setItem(AKEY(),JSON.stringify(j))}catch(e){}offNote()}catch(e){if(/unknown action|not allowed/i.test(e.message)){ALL=null;allOff=true}}finally{allBusy=false}}
@@ -126,7 +126,7 @@ function enrich(a){const m={};['hl','out','recent'].forEach(k=>((L&&L[k])||[]).f
 function localFind(q){if(!ALL)return null;const dq=dig(q),lq=q.toLowerCase();
  return enrich(ALL.rows.filter(x=>(dq&&(String(x.no)===dq||dig(x.tracking)===dq||(dq.length>=7&&dig(x.phone).indexOf(dq)>=0)))||String(x.name||'').toLowerCase().indexOf(lq)>=0).slice(0,100))}
 function localBy(k){if(!ALL)return null;const a=k==='l'?$('lf').value:$('sf').value,b=k==='l'?$('lt').value:$('st').value,inD=x=>(!a||String(x.date)>=a)&&(!b||String(x.date)<=b);
- const r=ALL.rows.filter(x=>inD(x)&&(k==='l'?x.delivery==='RIDER':String(x.status||'').trim().toLowerCase()===stSel.toLowerCase()));return {rows:enrich(r.slice(0,300)),total:r.length}}
+ const r=ALL.rows.filter(x=>inD(x)&&(k==='l'?(/lahore/i.test(String(x.city||''))||x.delivery==='RIDER'):(String(x.status||'').trim().replace(/\s+/g,' ').toLowerCase()||'not booked')===stSel.trim().replace(/\s+/g,' ').toLowerCase()));return {rows:enrich(r.slice(0,300)),total:r.length}}
 addEventListener('online',()=>{if(L){$('upd').textContent=stamp(Date.now());bgRefresh()}});addEventListener('offline',offNote);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&L)allLoad()});
 setInterval(()=>{if(document.visibilityState==='visible'&&L)allLoad()},60000);
