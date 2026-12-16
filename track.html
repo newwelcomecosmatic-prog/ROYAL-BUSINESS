@@ -106,7 +106,7 @@ main{padding-bottom:110px}
 <div id="dm" class="ov" hidden onclick="if(event.target===this)this.hidden=true"><div class="c" id="dmb"></div></div>
 <script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script>
 <script>
-const RIDER_PHONE='03228840467',WA='https://wa.me/923096302212',SITE='https://royalwelcome.shop/',TRK='https://postextracking.com.pk/';
+const RIDER_PHONE='03228840467',WA='https://wa.me/923096302212',SITE='https://royalwelcome.store/',TRK='https://postextracking.com.pk/';
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');const $=i=>document.getElementById(i);const money=n=>Number(n||0).toLocaleString('en-US');
 let user='',pin='',L=null,HLS={},cur='s',sres=[],searched=false,hlNo=0,idx={},sel=0,curList=[],curTitle='',curSub='',stSel='',BY={l:null,t:null};
 const wide=()=>window.matchMedia('(min-width:1000px)').matches,SNAP=()=>'trk_'+user.toLowerCase();
@@ -116,13 +116,14 @@ function badge(s){s=String(s||'').trim();if(!s)return '<span class="bg">Not book
 
 function logout(){try{localStorage.removeItem(SNAP());sessionStorage.clear()}catch(e){}location.reload()}
 function waNum(p){const d=String(p||'').replace(/\D/g,'');if(d.indexOf('92')===0)return d;if(d[0]==='0')return '92'+d.slice(1);if(d.length===10&&d[0]==='3')return '92'+d;return d}
-function detail(x){const it=String(x.items||'').split(',').map(s=>s.trim()).filter(Boolean);return 'Order detail:\n'+it.map(s=>'- '+s).join('\n')+'\nAmount: Rs '+(x.amount||0)+'\nDelivery charges: Rs '+(x.dc||0)+(+x.adv?'\nAdvance: Rs '+x.adv:'')+'\nCOD: Rs '+(x.cod||0)}
-function msg(x){const st=String(x.status||'').trim(),hi='Assalam o Alaikum '+x.name+',\n',help='\nParcel ki detail ke liye WhatsApp karein:\n'+WA+'\n\n- Royal Welcome\nHamari website: '+SITE;
- if(/^delivered$/i.test(st))return hi+'Aapka order #'+x.no+' deliver ho chuka hai. Shukriya!\n\n'+detail(x)+'\n'+help;
- if(/^(returned|cancel+ed|cancal)$/i.test(st))return hi+'Aapka order #'+x.no+' wapis (return) ho gaya hai.\n\n'+detail(x)+'\n'+help;
- if(x.delivery==='RIDER')return hi+'Aapka order #'+x.no+' process mein hai.\nCOD: Rs '+x.cod+'\nAapko 48 ghanton ke andar parcel mil jayega.\nRider ka number: '+RIDER_PHONE+'\n\n'+detail(x)+'\n'+help;
- if(!x.tracking)return hi+'Aapka order #'+x.no+' process mein hai.\nCOD: Rs '+x.cod+'\nParcel jald rawana kar diya jayega.\n\n'+detail(x)+'\n'+help;
- return hi+'Aapka order #'+x.no+' rawana ho chuka hai.\nStatus: '+(st||'Booked')+'\nTracking ID: '+x.tracking+'\nParcel yahan track karein (Tracking ID copy kar ke paste karein):\n'+TRK+'\nCOD: Rs '+x.cod+'\nMeherbani kar ke parcel receive karte waqt payment tayyar rakhein.\n\n'+detail(x)+'\n'+help}
+function detail(x){const it=String(x.items||'').split(',').map(s=>s.trim()).filter(Boolean);return '🧾 *Order Detail*\n'+(it.length?it.map(s=>'▫️ '+s).join('\n')+'\n':'')+'\n💰 *Total COD: Rs '+money(x.cod)+'*'}
+function msg(x){const st=String(x.status||'').trim(),L='━━━━━━━━━━━━━━',top='👑 *ROYAL WELCOME*\n'+L+'\n\nAssalam o Alaikum *'+x.name+'*,\n\n',
+ end='\n\n'+L+'\n💬 Kisi bhi sawal ke liye WhatsApp karein:\n'+WA+'\n🌐 Hamari website: '+SITE+'\n\n_Royal Welcome par shopping karne ka shukriya!_ 🌸',ord='*#'+x.no+'*';
+ if(/^delivered$/i.test(st))return top+'✅ Aapka order '+ord+' deliver ho chuka hai.\nHumein umeed hai aapko products pasand aayein ge! 😊\n\n'+detail(x)+end;
+ if(/^(returned|cancel+ed|cancal)$/i.test(st))return top+'↩️ Aapka order '+ord+' wapis (return) ho gaya hai.\nAgar dobara mangwana ho to humein WhatsApp kar dein.\n\n'+detail(x)+end;
+ if(x.delivery==='RIDER')return top+'🛵 Aapka order '+ord+' process mein hai.\nAapko *48 ghanton* ke andar parcel mil jayega.\n📞 Rider ka number: '+RIDER_PHONE+'\n\n'+detail(x)+'\n\n🙏 Meherbani kar ke parcel receive karte waqt payment tayyar rakhein.'+end;
+ if(!x.tracking)return top+'📦 Aapka order '+ord+' process mein hai.\nParcel jald rawana kar diya jayega.\n\n'+detail(x)+end;
+ return top+'🚚 Aapka order '+ord+' rawana ho chuka hai.\n📍 Status: *'+(st||'Booked')+'*\n🔖 Tracking ID: *'+x.tracking+'*\n🔗 Parcel yahan track karein (Tracking ID copy kar ke paste karein):\n'+TRK+'\n\n'+detail(x)+'\n\n🙏 Meherbani kar ke parcel receive karte waqt payment tayyar rakhein.'+end}
 const PXI={wh:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8M7 17h10"/>',bx:'<path d="M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4"/>',tr:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',ok:'<path d="M5 12l5 5L20 7"/>',bad:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',go:'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'};
 function pxKind(m){m=String(m||'');return /deliver(ed|y\s*success)/i.test(m)&&!/un-?deliver|attempt|waiting|out\s*for/i.test(m)?'ok':/return|cancel|refus|un-?deliver|attempt|expire/i.test(m)?'bad':/out\s*for\s*delivery|waiting\s*for\s*delivery|rider/i.test(m)?'go':/departed\s+to\s+(?!postex)|en-?route|dispatch/i.test(m)?'tr':/^at\s|booked|pick/i.test(m)?'wh':'bx'}
 const pxSvg=k=>'<svg viewBox="0 0 24 24">'+PXI[k]+'</svg>';
