@@ -27,7 +27,10 @@ const TN_HEADS = { OutLog: ['Date', 'Order No'], ReturnDates: ['Order No', 'Retu
 const OFD = /out\s*for\s*delivery/i, RET = /return/i;
 function tnSheet_(n) {
   let s = sh_(n);
-  if (!s) { s = SpreadsheetApp.getActive().insertSheet(n); s.getRange(1, 1, 1, TN_HEADS[n].length).setValues([TN_HEADS[n]]).setFontWeight('bold'); s.setFrozenRows(1); }
+  if (!s) {   // two requests at the same moment can both try to make the tab: then use the one that won
+    try { s = SpreadsheetApp.getActive().insertSheet(n); s.getRange(1, 1, 1, TN_HEADS[n].length).setValues([TN_HEADS[n]]).setFontWeight('bold'); s.setFrozenRows(1); }
+    catch (e) { s = SpreadsheetApp.getActive().getSheetByName(n); if (!s) throw e; }
+  }
   return s;
 }
 const tnRows_ = n => { tnSheet_(n); return rows_(n, TN_HEADS[n].length); };
