@@ -23,14 +23,21 @@ function ceoRiderPending_(b) {
   const days = Math.min(Math.max(+(b && b.days) || 10, 1), 31), done = {}, ceo = {}, now = new Date(), out = [];
   riderCash_().rows.forEach(x => done[x.report] = 1);
   rccRows_().forEach(x => ceo[x.report] = x);
-  // Customer D.C (what the customer pays in the bill) per order no, from the Data tab (column N). Shown next to the rider D.C.
-  const cdc = {}; rows_(DATA, 14).forEach(x => { const n = String(x[0]).trim(); if (n) cdc[n] = x[13] === '' ? '' : +x[13] || 0; });
+  // Customer D.C (what the customer pays in the bill) per order no, from the Data tab "D.C" column. Shown next to the rider D.C.
+  // The column is found by its header (so an extra column in the live sheet does not break it) and order numbers are
+  // matched by their digits only ("#9414", "9414" and 9414 are the same order).
+  const cdc = {}, ds = sh_(DATA), w = ds ? ds.getLastColumn() : 0;
+  if (w) {
+    const h = ds.getRange(1, 1, 1, w).getValues()[0].map(x => norm_(x).replace(/[^A-Z]/g, ''));
+    let cn = h.indexOf('DC'), co = h.indexOf('ORDERNO'); if (cn < 0) cn = 13; if (co < 0) co = 0;
+    rows_(DATA, Math.max(cn, co) + 1).forEach(x => { const n = dig_(x[co]); if (n && x[cn] !== '' && x[cn] != null) cdc[n] = +x[cn] || 0; });
+  }
   for (let i = 0; i < days; i++) {
     const d = fd(new Date(now.getTime() - i * 864e5)); if (done[d]) continue;
     let r; try { r = riderReport_(d); } catch (e) { continue; }
     const t = r.totals || {}; if (!(+t.delivered || +t.cash)) continue;
     out.push({ date: d, today: i === 0, totals: t, ceo: ceo[d] || null,
-      rows: (r.rows || []).map(x => ({ no: x.no, name: x.name, cod: +x.cod || 0, dc: +x.dc || 0, cdc: cdc[String(x.no).trim()] != null ? cdc[String(x.no).trim()] : '', online: +x.online || 0, status: x.status, remarks: x.remarks || '' })) });
+      rows: (r.rows || []).map(x => ({ no: x.no, name: x.name, cod: +x.cod || 0, dc: +x.dc || 0, cdc: cdc[dig_(x.no)] != null ? cdc[dig_(x.no)] : '', online: +x.online || 0, status: x.status, remarks: x.remarks || '' })) });
   }
   return { rows: out };
 }
