@@ -7,7 +7,7 @@
  * 2. Remarks: anyone can add a remark on an order. Saved in a tab "Remarks" with the name of the person who wrote it.
  *    Everybody sees every remark when the order is opened. A person can delete only their own remark.
  * 3. Returns list: every order whose status has "return" in it. The day it is first seen as returned is kept in a tab
- *    "ReturnDates" (for older ones: the LAST SYNCED time of the row). The list is sorted by that return date (newest on
+ *    "ReturnDates" (taken from the first "return" event in the PostEx history, see retLog_). The list is sorted by that return date (newest on
  *    top) and keeps a parcel for RT_DAYS days after it. Reasons are saved in a tab "ReturnReasons" (order, reason, by,
  *    time); a parcel with a reason stays in the list (in another colour) and the reason shows on the order for everyone.
  *    Admins can ask for any return-date range (retRange) to make a PDF.
@@ -23,7 +23,7 @@
  * Until this is wired, the app works as before (no remarks, no Returns list).
  */
 const OL = 'OutLog', RM = 'Remarks', RR = 'ReturnReasons', RD = 'ReturnDates', RT_DAYS = 30;
-const TN_HEADS = { OutLog: ['Date', 'Order No'], ReturnDates: ['Order No', 'Return Date'], Remarks: ['ID', 'Time', 'Order No', 'By', 'Remark'], ReturnReasons: ['Order No', 'Reason', 'By', 'Time'] };
+const TN_HEADS = { OutLog: ['Date', 'Order No'], ReturnDates: ['Order No', 'Return Date', 'Source'], Remarks: ['ID', 'Time', 'Order No', 'By', 'Remark'], ReturnReasons: ['Order No', 'Reason', 'By', 'Time'] };
 const OFD = /out\s*for\s*delivery/i, RET = /return/i;
 function tnSheet_(n) {
   let s = sh_(n);
@@ -56,19 +56,55 @@ function outLog_(data) {
   return now;
 }
 
-// first day each order is seen with a "return" status; older ones get the LAST SYNCED time of the row (when PostEx last
-// changed it). Returns the full map order -> 'yyyy-MM-dd' (read-only requests reuse the first read of a tab, so the new
-// ones are added to the map by hand).
-function retLog_(data) {
-  const v = data || rows_(DATA, 20), t = fd(new Date()), cut = fd(new Date(Date.now() - 150 * 864e5)), m = {};
-  tnRows_(RD).forEach(x => { if (x[0]) m[String(x[0])] = tnDate_(x[1]); });
-  const add = v.filter(x => x[0] && RET.test(String(x[6])) && !m[String(x[0])] && fd(x[1]) >= cut).map(x => [+x[0], x[8] instanceof Date ? fd(x[8]) : t]);
-  if (add.length) locked_(() => { const s = tnSheet_(RD); s.getRange(s.getLastRow() + 1, 1, add.length, 2).setValues(add); });
-  add.forEach(a => m[String(a[0])] = a[1]);
+// Return date of every returned order, kept in the tab "ReturnDates" (Order No, Return Date, Source):
+//   px   = the first "return" event in the PostEx tracking history (e.g. "Return Process Initiated", 06 Aug 2026)
+//   log  = rider parcels: the first "Returned" in StatusLog (set from the Rider app)
+//   seen = not found yet: the day the app first saw the return status (the background run fixes it later)
+// The 15-minute run (autoTick -> retLog_()) looks the dates up; the app (light = true) only adds new orders as "seen", so
+// opening the app stays fast. Returns the map order -> 'yyyy-MM-dd'.
+const TN_MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function tnDay_(s) {   // '06 Aug 2026, 06:49 PM' or a Date -> '2026-08-06'
+  if (s instanceof Date) return fd(s);
+  const m = /(\d{1,2})\s+([a-z]{3})[a-z]*\s+(\d{4})/i.exec(String(s || '')); if (!m || TN_MON[m[2].toLowerCase()] === undefined) return '';
+  return m[3] + '-' + ('0' + (TN_MON[m[2].toLowerCase()] + 1)).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+}
+function tnFirstRet_(hist) {   // oldest "return" event of a PostEx history (newest first) -> 'yyyy-MM-dd' or ''
+  let d = ''; (hist || []).forEach(e => { if (RET.test(String(e.msg || ''))) { const x = tnDay_(e.at); if (x) d = x; } }); return d;
+}
+function retLog_(data, light) {
+  const v = data || rows_(DATA, 20), t = fd(new Date()), cut = fd(new Date(Date.now() - 150 * 864e5));
+  const old = tnRows_(RD), m = {}, at = {};
+  old.forEach((x, i) => { if (x[0]) { m[String(x[0])] = tnDate_(x[1]); at[String(x[0])] = i; } });
+  const ret = v.filter(x => x[0] && RET.test(String(x[6])) && fd(x[1]) >= cut), rows = old.map(x => x.slice(0, 3));
+  let changed = false; const add = [];
+  ret.forEach(x => { const n = String(x[0]); if (at[n] === undefined) { at[n] = rows.length; const r = [+x[0], t, 'seen']; rows.push(r); add.push(r); m[n] = t; changed = true; } });
+  if (light) {   // the app only appends new orders, so it never overwrites dates the background run has just looked up
+    if (add.length) locked_(() => { const s = tnSheet_(RD); s.getRange(s.getLastRow() + 1, 1, add.length, 3).setValues(add); });
+    return m;
+  }
+  {
+    const todo = ret.filter(x => { const r = rows[at[String(x[0])]]; return !/^(px|log|none)$/.test(String(r[2])); });
+    if (todo.length) {
+      const sl = {}; rows_(SL, 4).forEach(r => { if (RET.test(String(r[3])) && r[0] instanceof Date) { const n = String(+r[2]), d = fd(r[0]); if (!sl[n] || d < sl[n]) sl[n] = d; } });
+      const need = {}; todo.forEach(x => { const tn = String(x[7] || '').trim(); if (tn && x[16] !== 'RIDER') need[tn] = String(x[0]); });
+      const found = {};
+      if (Object.keys(need).length) {
+        rows_(PXT, 4).forEach(r => { const tn = String(r[0] || '').trim(); if (!need[tn]) return; try { const d = tnFirstRet_(JSON.parse(String(r[3] || '[]'))); if (d) found[tn] = d; } catch (e) {} });
+        const ask = Object.keys(need).filter(tn => !found[tn]).slice(0, 150);   // not in the saved history yet: ask PostEx (25 at a time)
+        if (ask.length) { const got = pxTrackMany_(ask); Object.keys(got).forEach(tn => { const d = tnFirstRet_(got[tn].history); if (d) found[tn] = d; }); try { locked_(() => pxSave_(got)); } catch (e) {} ask.forEach(tn => { if (!found[tn] && !got[tn]) delete need[tn]; }); }   // PostEx did not answer: try again next run
+      }
+      todo.forEach(x => {
+        const n = String(x[0]), r = rows[at[n]], tn = String(x[7] || '').trim();
+        if (found[tn]) { r[1] = found[tn]; r[2] = 'px'; } else if (sl[n]) { r[1] = sl[n]; r[2] = 'log'; } else if (need[tn] || x[16] === 'RIDER' || !tn) { r[2] = 'none'; } else return;
+        m[n] = tnDate_(r[1]); changed = true;
+      });
+    }
+  }
+  if (changed) locked_(() => { const s = tnSheet_(RD); s.getRange(1, 1, 1, 3).setValues([TN_HEADS[RD]]).setFontWeight('bold'); s.getRange(2, 1, rows.length, 3).setValues(rows); });
   return m;
 }
 function retRows_(v, from, to) {   // returned orders whose return date is in [from, to], newest return first
-  const rd = retLog_(v), out = [];
+  const rd = retLog_(v, true), out = [];
   v.forEach(x => { const n = String(x[0]), d = rd[n]; if (d && RET.test(String(x[6])) && d >= from && d <= to) out.push([d, x]); });
   return out.sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : b[1][0] - a[1][0]).map(a => Object.assign(tnRow_(a[1]), { rd: a[0] }));
 }
