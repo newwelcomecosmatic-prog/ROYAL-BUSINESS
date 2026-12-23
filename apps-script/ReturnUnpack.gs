@@ -80,3 +80,14 @@ function unReport_(b) {   // Manager app: parcels unpacked from..to (by approval
   return { from: b.from || '', to: b.to || '', parcels: parcels, products: Object.keys(pr).map(k => pr[k]).sort((a, b) => b.sent - a.sent || (a.p < b.p ? -1 : 1)), tot: tot,
     off: Object.keys(s.off).filter(no => !s.un[no] && inR(s.off[no])).map(Number) };
 }
+
+// Run from the editor: checks the lists on the live sheet and writes only counts and order numbers to the log
+function testUnpack() {
+  let s = Date.now(); const u = retUnpack_(), a = Date.now() - s;
+  s = Date.now(); const r = unReport_({}), b = Date.now() - s;
+  s = Date.now(); const e = trackExtra_(), c = Date.now() - s;
+  Logger.log('Not unpacked ' + UN_DAYS + '+ days: ' + u.pend.length + ' -> ' + u.pend.map(x => x.no + ' (' + x.od + (x.wt ? ', waiting' : '') + ')').join(', '));
+  Logger.log('Unpacked: ' + u.total + ' -> ' + u.un.map(x => x.no).join(', '));
+  Logger.log('Report, all dates: ' + JSON.stringify(r.tot) + ', products ' + r.products.length + ', written off ' + r.off.length);
+  Logger.log('Returns list: ' + e.ret.length + ' | ms: ' + [a, b, c].join(' / '));
+}
