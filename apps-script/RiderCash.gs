@@ -9,6 +9,7 @@
  *        riderCash: () => riderCash_(), riderCashIn: () => riderCashIn_(b), riderCashDel: () => riderCashDel_(b),
  *   2. Manager.gs, cashRows_(), just before the CASH_START line:
  *        riderCashRows_().forEach(x => r.push(x));
+ *   3. Manager.gs, cash_() return: "pays" also lists riderPays_() (see Code.gs).
  *   (Manager-only actions: nothing to add in ALLOW.)
  */
 const RC = 'RiderCash';
@@ -21,6 +22,9 @@ function rcSheet_() {
 const rcDate_ = v => { const s = String(v || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error('Select a valid date'); return s; };
 function riderCashRows_() {   // used by cashRows_(): one cash IN per approved day, on the receiving date
   return rows_(RC, RC_HEADS.length).filter(x => x[0] && +x[2]).map(x => ({ d: fd(x[1]), io: 'IN', cat: 'Rider daily cash', amt: +x[2] || 0 }));
+}
+function riderPays_() {   // used by cash_(): approved rider days also show in "Recent payments received", on the receiving date
+  return rows_(RC, RC_HEADS.length).filter(x => x[0] && +x[2]).map(x => ({ date: fd(x[1]), name: 'Rider', amt: +x[2] || 0, kind: 'RIDER', note: 'Report ' + fd(x[0]) + (x[10] ? ' · ' + x[10] : '') }));
 }
 function riderCash_() {   // approved days, newest report first
   return { rows: rows_(RC, RC_HEADS.length).filter(x => x[0]).map(x => ({ report: fd(x[0]), recv: fd(x[1]), amt: +x[2] || 0, expected: +x[3] || 0, delivered: +x[4] || 0,

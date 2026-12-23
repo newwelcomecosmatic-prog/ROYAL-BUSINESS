@@ -12,7 +12,7 @@
  *   2. CORE.gs, CACHED: add 'advList'   (manager only: nothing to add in ALLOW)
  *   3. Manager.gs, cashRows_(), next to riderCashRows_():
  *        advCashRows_().forEach(x => r.push(x));
- *   5. Manager.gs, cash_() return: "pays" also lists advPays_() (approved advances), newest date first, 15 rows.
+ *   5. Manager.gs, cash_() return: "pays" also lists advPays_() (approved advances), newest date first, 30 rows.
  *   4. CEO.gs, overview_() return: add  adv: advToday_(t),
  */
 const AV = 'AdvanceApprovals';
