@@ -429,8 +429,8 @@ function cash_() {
   return { open: oc, start: P('CASH_START'), inHand: oc + sm(x => x.io === 'IN') - sm(x => x.io === 'OUT'), today: { i: sm(x => x.d === t && x.io === 'IN'), o: sm(x => x.d === t && x.io === 'OUT') },
     month: { i: sm(x => x.d.slice(0, 7) === mo && x.io === 'IN'), o: sm(x => x.d.slice(0, 7) === mo && x.io === 'OUT'), inCats: cg('IN'), outCats: cg('OUT') }, cats: Object.keys(cs),
     exp: ex.slice(-30).reverse().map(r => ({ id: r[4], date: fd(r[0]), cat: r[1], amt: r[2], note: r[3] })),
-    pays: rows_(PY, 8).map(x => ({ date: fd(x[0]), name: x[1], amt: x[2], kind: x[6], note: x[7] })).concat(advPays_())   // + approved customer advances (AdvanceApproval.gs)
-      .map((x, i) => [x, i]).sort((a, c) => a[0].date < c[0].date ? 1 : a[0].date > c[0].date ? -1 : c[1] - a[1]).slice(0, 15).map(x => x[0]) };
+    pays: rows_(PY, 8).map(x => ({ date: fd(x[0]), name: x[1], amt: x[2], kind: x[6], note: x[7] })).concat(advPays_(), riderPays_())   // + approved customer advances (AdvanceApproval.gs) and rider days (RiderCash.gs)
+      .map((x, i) => [x, i]).sort((a, c) => a[0].date < c[0].date ? 1 : a[0].date > c[0].date ? -1 : c[1] - a[1]).slice(0, 30).map(x => x[0]) };
 }
 
 /* ================= BATCHES (vendor makes our product; we send packaging; bill comes in kg at the end) ================= */
