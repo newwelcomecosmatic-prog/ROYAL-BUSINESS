@@ -1,0 +1,93 @@
+/* ================= UNPACKED RETURNS: LIST, 20-DAY REMINDER AND DATE-WISE REPORT =================
+ * Copy of the Apps Script file "ReturnUnpack.gs" (new file in the Apps Script project). It only reads the sheet.
+ *
+ * A returned parcel is "unpacked" when its scan (Return app) is approved by the manager, or when the manager presses
+ * "Received in warehouse". Written-off parcels are closed: they are neither unpacked nor pending.
+ * A parcel is "not unpacked" when UN_DAYS days have passed since its return date and it is still not unpacked. It then
+ * stays in the Returns list of the tracking app and in the Return app until it is unpacked or written off. Returns that
+ * the old system had already added to stock are left out (the manager has them in his own list), and so are orders
+ * without items (they cannot be scanned).
+ *
+ * Wiring in CORE.gs (small edits):
+ *   1. next to "A.trackExtra = ...":  A.retUnpack = () => retUnpack_(); A.unReport = () => unReport_(b);
+ *   2. ALLOW.track: add 'retUnpack'      (unReport is for the manager PIN only)
+ *   3. READS: add 'retUnpack', 'unReport'. Do NOT add them to CACHED.
+ * TrackNotes.gs (retRows_, trackExtra_) uses unState_ from this file, so add this file first.
+ */
+const UN_DAYS = 20;
+const unAge_ = (d, today) => Math.round((Date.parse(today) - Date.parse(d)) / 864e5);   // both 'yyyy-MM-dd'
+
+// One pass over ReturnScans, ReturnLog and Moves.
+//   un[no] = { at, by, u, d, m, items: [{ p, sent, u, d, m, shop }] }   unpacked parcels
+//   wait[no] = scanned, waiting for the manager    off[no] = date written off / never received    can[no] = can be scanned
+function unState_() {
+  const un = {}, wait = {}, off = {}, out = {}, inn = {}, old = {}, can = {};
+  const add = (o, i) => { o.items.push(i); o.u += i.u; o.d += i.d; o.m += i.m; };
+  rows_(RS, 15).forEach(r => {
+    const no = +r[2]; if (!no) return;
+    if (r[10] === 'PENDING APPROVAL') wait[no] = 1;
+    if (r[10] !== 'APPROVED') return;
+    add(un[no] = un[no] || { at: fd(r[12] || r[1]), by: String(r[9]), u: 0, d: 0, m: 0, items: [] },
+      { p: String(r[4]).trim(), sent: +r[5] || 0, u: +r[6] || 0, d: +r[7] || 0, m: +r[8] || 0, shop: r[14] === 'Y' });
+  });
+  rows_(MV, 6).forEach(x => {
+    const no = +x[1]; if (!no) return; const k = norm_(x[2]), q = +x[3] || 0;
+    if (x[4] === 'OUT') { const o = out[no] = out[no] || {}; (o[k] = o[k] || { p: String(x[2]).trim(), q: 0 }).q += q; }
+    else if (x[4] === 'IN') { if (String(x[5]) === 'Returned') old[no] = 1; if (String(x[5]) === 'Return received') { const o = inn[no] = inn[no] || {}; o[k] = (o[k] || 0) + q; } }
+  });
+  rows_(RL, 5).forEach(r => {
+    const no = +r[1], t = String(r[2]); if (!no) return;
+    if (/^RECEIVED/.test(t) && !un[no]) {   // manager's "Received in warehouse": what did not come back counts as missing
+      const o = un[no] = { at: fd(r[0]), by: String(r[3] || 'Manager'), u: 0, d: 0, m: 0, items: [] }, got = inn[no] || {};
+      Object.keys(out[no] || {}).forEach(k => { const s = out[no][k], g = got[k] || 0; add(o, { p: s.p, sent: s.q, u: g, d: 0, m: Math.max(s.q - g, 0), shop: false }); });
+    } else if (/^WRITTEN OFF|NEVER RECEIVED/.test(t)) off[no] = fd(r[0]);
+  });
+  Object.keys(out).forEach(no => { if (!old[no]) can[no] = 1; });
+  return { un: un, wait: wait, off: off, can: can };
+}
+// adds to a returned row (it has x.no and the return date x.rd): x.un = unpacked, x.wt = scan waits for approval, x.od = days not unpacked,
+// x.wo = written off
+function unMark_(x, s, today) {
+  const u = s.un[x.no]; if (u) { x.un = { at: u.at, by: u.by, u: u.u, d: u.d, m: u.m }; return x; }
+  if (s.off[x.no]) { x.wo = s.off[x.no]; return x; }
+  if (s.wait[x.no]) x.wt = 1;
+  const n = unAge_(x.rd, today); if (n >= UN_DAYS && (s.can[x.no] || x.wt)) x.od = n;
+  return x;
+}
+
+function retUnpack_() {   // Return app: parcels not unpacked for UN_DAYS days (oldest first) and the last 100 unpacked parcels
+  const v = rows_(DATA, 20).filter(x => x[0]), today = fd(new Date()), s = unState_(), data = {};
+  v.forEach(x => data[+x[0]] = x);
+  const pend = retRows_(v, '0000', '9999', s).filter(x => x.od).sort((a, b) => b.od - a.od)
+    .map(x => ({ no: x.no, name: x.name, city: x.city, status: x.status, rd: x.rd, od: x.od, wt: x.wt || 0 }));
+  const un = Object.keys(s.un).map(no => { const u = s.un[no], x = data[no] || []; return { no: +no, name: x[2] || '', city: x[4] || '', status: String(x[6] || '').trim(), at: u.at, by: u.by, u: u.u, d: u.d, m: u.m }; })
+    .sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : b.no - a.no);
+  return { today: today, days: UN_DAYS, pend: pend, un: un.slice(0, 100), total: un.length };
+}
+
+function unReport_(b) {   // Manager app: parcels unpacked from..to (by approval date), parcel-wise and product-wise
+  const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')), from = ok(b.from) ? b.from : '0000', to = ok(b.to) ? b.to : '9999', inR = d => d >= from && d <= to;
+  const s = unState_(), data = {}, pr = {}, tot = { sent: 0, u: 0, d: 0, m: 0 };
+  rows_(DATA, 20).forEach(x => { if (x[0]) data[+x[0]] = x; });
+  const parcels = Object.keys(s.un).filter(no => inR(s.un[no].at)).map(no => {
+    const u = s.un[no], x = data[no] || [];
+    u.items.forEach(i => {
+      const k = norm_(i.p) + (i.shop ? '|S' : ''), o = pr[k] = pr[k] || { p: i.p, shop: i.shop, parcels: 0, sent: 0, u: 0, d: 0, m: 0 };
+      o.parcels++; ['sent', 'u', 'd', 'm'].forEach(f => { o[f] += i[f]; tot[f] += i[f]; });
+    });
+    return { no: +no, name: x[2] || '', city: x[4] || '', at: u.at, by: u.by, u: u.u, d: u.d, m: u.m, items: u.items };
+  }).sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : b.no - a.no);
+  return { from: b.from || '', to: b.to || '', parcels: parcels, products: Object.keys(pr).map(k => pr[k]).sort((a, b) => b.sent - a.sent || (a.p < b.p ? -1 : 1)), tot: tot,
+    off: Object.keys(s.off).filter(no => !s.un[no] && inR(s.off[no])).map(Number) };
+}
+
+// Run from the editor: checks the lists on the live sheet and writes only counts and order numbers to the log
+function testUnpack() {
+  let s = Date.now(); const u = retUnpack_(), a = Date.now() - s;
+  s = Date.now(); const r = unReport_({}), b = Date.now() - s;
+  s = Date.now(); const e = trackExtra_(), c = Date.now() - s;
+  Logger.log('Not unpacked ' + UN_DAYS + '+ days: ' + u.pend.length + ' -> ' + u.pend.map(x => x.no + ' (' + x.od + (x.wt ? ', waiting' : '') + ')').join(', '));
+  Logger.log('Unpacked: ' + u.total + ' -> ' + u.un.map(x => x.no).join(', '));
+  Logger.log('Report, all dates: ' + JSON.stringify(r.tot) + ', products ' + r.products.length + ', written off ' + r.off.length);
+  Logger.log('Returns list: ' + e.ret.length + ' | ms: ' + [a, b, c].join(' / '));
+}

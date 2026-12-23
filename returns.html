@@ -42,6 +42,7 @@ input[type=text],input[type=password],input[type=number],input:not([type]){width
 .sc{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 3px 10px rgba(154,15,31,.05);border-left:4px solid #D9801A}.sc.ok{border-left-color:#1B9E7E}.sc.bad{border-left-color:#C62828}
 .sc .tx{flex:1;min-width:0}.sc .tp{display:flex;justify-content:space-between;gap:8px;align-items:center}.sc .tp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.ch span{font-size:12px;font-weight:600;border-radius:8px;padding:1px 8px;background:#F6EEEE;color:#6B5458}.ch .g{background:#1B9E7E14;color:#0F7F6B}.ch .d{background:#C6282814;color:#A31515}.ch .m{background:#D9801A1a;color:#A85F0C}
+.vt{margin:18px 0 0}.vt button{padding:9px 14px}
 .em{text-align:center;padding:26px 14px;color:var(--mu)}.em i{display:block;font-style:normal;font-size:34px;margin-bottom:4px}
 .sk{height:64px;border-radius:14px;margin-bottom:8px;background:#F7ECEC}
 
@@ -61,9 +62,10 @@ input[type=text],input[type=password],input[type=number],input:not([type]){width
 <button class="scan" onclick="startScan()"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg></i><div><b>Scan returned parcel</b><span>Point the camera at the parcel slip</span></div><span class="ar">&rsaquo;</span></button>
 <div class="fd"><input id="mn" placeholder="Or type order / tracking number" inputmode="search" onkeydown="if(event.key==='Enter')find($('mn').value)"><button class="btn" onclick="find($('mn').value)">Find</button></div>
 <div id="ins" style="margin-top:12px"></div>
+<div class="fl vt" id="vt" hidden></div><div id="uv" hidden></div><div id="mv">
 <div class="sh"><h2>My scans <span class="mu" id="cnt"></span></h2><button class="lo" style="background:#fff;color:var(--prd);border-color:#F0C9CC" onclick="mine()">&#8635; Refresh</button></div>
 <div class="fl" id="fl"></div>
-<div id="mine"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+<div id="mine"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>
 </main></div>
 <div id="sc" class="ov" hidden><div class="c"><h2>Scan the parcel code</h2><div id="reader"></div><div id="sm" class="mu" style="margin-top:8px"></div><button class="btn s" onclick="stopScan()">Close camera</button></div></div>
 <div id="tt" class="tt"></div>
@@ -77,7 +79,7 @@ async function api(a,x){if(typeof API==='undefined')throw new Error('config.js d
  let j;try{j=JSON.parse(t)}catch(e){throw new Error('Server returned a web page. Check config.js and the Web App access.')}if(j.error)throw new Error(j.error);return j}
 let ttT;function toast(m,k){const t=$('tt');t.textContent=m;t.className='tt on'+(k?' '+k:'');clearTimeout(ttT);ttT=setTimeout(()=>t.className='tt',k==='er'?4200:3000)}
 const snapKey=()=>'ret_'+user.toLowerCase();
-function enterApp(){$('lg').hidden=true;$('ap').hidden=false;$('who').textContent=user;loadQr().catch(()=>{})}
+function enterApp(){$('lg').hidden=true;$('ap').hidden=false;$('who').textContent=user;loadQr().catch(()=>{});unLoad()}
 // One server trip on login: the same answer checks the PIN and fills "My scans".
 async function login(){user=$('un').value.trim()||user;pin=$('pin').value.trim()||pin;$('le').textContent='';if(!user){$('le').textContent='Enter your name';return}
  const sn=RWLoad.snapGet(snapKey());let shown=false;try{if(sn&&sessionStorage.getItem('pin')===pin&&sessionStorage.getItem('tu')===user){draw(sn);enterApp();shown=true}}catch(e){} // last list at once, fresh one follows
@@ -97,6 +99,16 @@ function draw(list){rows=list||[];const n=k=>rows.filter(s=>cls(s.status)===k).l
  const v=flt==='all'?rows:rows.filter(s=>cls(s.status)===flt);
  $('mine').innerHTML=v.map(s=>{const t=tot(s);return '<div class="sc '+cls(s.status)+'"><div class="tx"><div class="tp"><b>#'+esc(s.no)+' '+esc(s.name||'')+'</b>'+badge(s.status)+'</div><div class="mu">'+esc(s.time)+(s.note?' &middot; '+esc(s.note):'')+'</div><div class="ch"><span class="g">Usable '+t.g+'</span><span class="d">Damaged '+t.d+'</span><span class="m">Missing '+t.m+'</span></div></div></div>'}).join('')
   ||'<div class="c em"><i>&#128230;</i>'+(rows.length?'Nothing in this list.':'Nothing scanned yet. Scan a returned parcel to start.')+'</div>'}
+/* ---------- unpacked parcels and parcels not unpacked for 20 days (server file ReturnUnpack.gs) ---------- */
+let U=null,view='mine';
+async function unLoad(){try{U=await api('retUnpack')}catch(e){if(!/unknown action|not allowed/i.test(e.message)&&view!=='mine')toast(e.message,'er')}unDraw()}
+function unView(v){view=v;unDraw()}
+function unDraw(){if(!U)return;$('vt').hidden=false;$('mv').hidden=view!=='mine';$('uv').hidden=view==='mine';
+ $('vt').innerHTML=[['mine','My scans'],['pend','Not unpacked '+U.pend.length],['un','Unpacked '+U.total]].map(t=>'<button class="'+(view===t[0]?'on':'')+'" onclick="unView(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+ if(view==='mine')return;const P=view==='pend';
+ $('uv').innerHTML='<div class="sh"><h2>'+(P?'Not unpacked for '+U.days+'+ days':'Unpacked parcels')+'</h2><button class="lo" style="background:#fff;color:var(--prd);border-color:#F0C9CC" onclick="unLoad()">&#8635; Refresh</button></div><p class="mu" style="margin:0 2px 10px">'+(P?'Returned '+U.days+' or more days ago and still not unpacked. A parcel leaves this list when the manager approves its scan.':'Approved by the manager, newest first'+(U.total>U.un.length?' (last '+U.un.length+')':'')+'.')+'</p>'+
+ ((P?U.pend:U.un).map(x=>'<div class="sc '+(P?'bad':'ok')+'"><div class="tx"><div class="tp"><b>#'+esc(x.no)+' '+esc(x.name)+'</b>'+(P?'<span class="bg bad">'+x.od+' days</span>':'')+'</div><div class="mu">'+(P?'Returned on '+esc(x.rd):'Unpacked on '+esc(x.at)+' &middot; '+esc(x.by))+' &middot; '+esc(x.city)+'</div><div style="margin-top:5px"><span class="bg bad">'+esc(x.status||'-')+'</span> '+(P?'<span class="bg wn">'+(x.wt?'Waiting for manager':'Not unpacked')+'</span>':'<span class="bg ok">&#10003; Unpacked</span>')+'</div>'+
+  (P?(x.wt?'':'<button class="btn s" style="padding:9px;font-size:14px" data-n="'+esc(x.no)+'" onclick="find(this.dataset.n)">Check this parcel</button>'):'<div class="ch"><span class="g">Usable '+x.u+'</span><span class="d">Damaged '+x.d+'</span><span class="m">Missing '+x.m+'</span></div>')+'</div></div>').join('')||'<div class="c em"><i>&#128230;</i>'+(P?'Nothing is pending. All old returns are unpacked.':'No parcel unpacked yet.')+'</div>')}
 async function find(t){const v=String(t||'').trim();if(!v)return;try{const r=await api('retLookup',{code:v});$('mn').value='';show(r)}catch(e){toast(e.message,'er')}}
 function show(r){cur=r;st=r.stock.concat(r.shop.map(s=>Object.assign({},s,{shop:1}))).map(s=>({p:s.p,q:s.q,shop:!!s.shop,mode:null,d:0,m:0}));render();$('ins').scrollIntoView({behavior:'smooth'})}
 function mode(i,m){const s=st[i];s.mode=m;s.d=m==='bad'?s.q:0;s.m=m==='miss'?s.q:0;render()}
@@ -119,7 +131,7 @@ async function submit(){if(!cur||st.some(s=>!s.mode))return;const b=$('sb');if(b
   // show it in My scans at once; the fresh list follows in the background
   const d=new Date(),p=n=>String(n).padStart(2,'0');
   draw([{no:o.no,name:o.name,status:'PENDING APPROVAL',time:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()),note,items:st.map(s=>({good:s.q-s.d-s.m,damaged:s.d,missing:s.m}))}].concat(rows.filter(x=>String(x.no)!==String(o.no)||x.status!=='PENDING APPROVAL')));
-  cancel();toast('Sent for approval ('+r.scan+'). Stock changes after the manager approves.','ok');mine()}
+  cancel();toast('Sent for approval ('+r.scan+'). Stock changes after the manager approves.','ok');mine();unLoad()}
  catch(e){if(b){b.disabled=false;b.textContent='Send for manager approval'}toast(e.message,'er')}}
 // Scanner library (~370 KB) loads after the app is on screen, so it never slows the first load.
 let qrP=null;function loadQr(){if(typeof Html5Qrcode!=='undefined')return Promise.resolve();if(qrP)return qrP;
