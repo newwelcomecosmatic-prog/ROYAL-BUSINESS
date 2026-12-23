@@ -8,13 +8,22 @@
  * the old system had already added to stock are left out (the manager has them in his own list), and so are orders
  * without items (they cannot be scanned).
  *
+ * Cancelled orders whose stock went out and has not come back are in the Return app's "Not unpacked" list from the first
+ * day (their goods never travelled). An "Unbooked" parcel that is scanned as a return becomes "Cancelled" (unCancel_).
+ *
  * Wiring in CORE.gs (small edits):
  *   1. next to "A.trackExtra = ...":  A.retUnpack = () => retUnpack_(); A.unReport = () => unReport_(b);
  *   2. ALLOW.track: add 'retUnpack'      (unReport is for the manager PIN only)
  *   3. READS: add 'retUnpack', 'unReport'. Do NOT add them to CACHED.
+ *   4. FINAL and RETURNED: cancel+ed -> cancel(l*ed)?   so that "CANCEL" counts as cancelled (same in custStats_, Track.gs,
+ *      and riderSet_, Rider.gs)
+ * Wiring in RETURNS.gs:
+ *   retLookup_: warn: unWarn_(st) || (RETURNED.test(st) ? ...)
+ *   retSubmit_: String(b.note || '').slice(0, 300) -> unNote_(b.note, look.order.status);
+ *               after setValues(rows):  unCancel_(look.order);
  * TrackNotes.gs (retRows_, trackExtra_) uses unState_ from this file, so add this file first.
  */
-const UN_DAYS = 20;
+const UN_DAYS = 20, UNBOOKED = /^un-?booked$/i, CANCELLED = /^(cancel(l*ed)?|cancal)$/i;
 const unAge_ = (d, today) => Math.round((Date.parse(today) - Date.parse(d)) / 864e5);   // both 'yyyy-MM-dd'
 
 // One pass over ReturnScans, ReturnLog and Moves.
@@ -55,11 +64,23 @@ function unMark_(x, s, today) {
   return x;
 }
 
-function retUnpack_() {   // Return app: parcels not unpacked for UN_DAYS days (oldest first) and the last 100 unpacked parcels
+// Unbooked parcel scanned in the Return app: a warning before, a note for the manager, and the new status (call inside locked_)
+const unWarn_ = st => UNBOOKED.test(st) ? 'This order is "Unbooked". When you send this scan, its status will change to Cancelled.' : '';
+const unNote_ = (note, st) => ((UNBOOKED.test(st) ? '[Unbooked, now Cancelled] ' : '') + String(note || '')).trim().slice(0, 300);
+function unCancel_(order) {
+  if (!UNBOOKED.test(order.status)) return;
+  const i = rows_(DATA, 7).findIndex(x => +x[0] === +order.no && UNBOOKED.test(String(x[6]).trim())); if (i < 0) return;
+  sh_(DATA).getRange(i + 2, 7).setValue('Cancelled'); sh_(DATA).getRange(i + 2, 9).setValue(new Date());
+}
+
+function retUnpack_() {   // Return app: parcels not unpacked for UN_DAYS days and cancelled orders (oldest first), and the last 100 unpacked parcels
   const v = rows_(DATA, 20).filter(x => x[0]), today = fd(new Date()), s = unState_(), data = {};
   v.forEach(x => data[+x[0]] = x);
-  const pend = retRows_(v, '0000', '9999', s).filter(x => x.od).sort((a, b) => b.od - a.od)
-    .map(x => ({ no: x.no, name: x.name, city: x.city, status: x.status, rd: x.rd, od: x.od, wt: x.wt || 0 }));
+  const pend = retRows_(v, '0000', '9999', s).filter(x => x.od)
+    .map(x => ({ no: x.no, name: x.name, city: x.city, status: x.status, rd: x.rd, od: x.od, wt: x.wt || 0 }))
+    .concat(v.filter(x => CANCELLED.test(String(x[6]).trim()) && s.can[+x[0]] && !s.un[+x[0]] && !s.off[+x[0]])   // c = cancelled, rd = order date
+      .map(x => ({ no: +x[0], name: x[2], city: x[4], status: 'Cancelled', rd: fd(x[1]), od: unAge_(fd(x[1]), today), wt: s.wait[+x[0]] || 0, c: 1 })))
+    .sort((a, b) => b.od - a.od);
   const un = Object.keys(s.un).map(no => { const u = s.un[no], x = data[no] || []; return { no: +no, name: x[2] || '', city: x[4] || '', status: String(x[6] || '').trim(), at: u.at, by: u.by, u: u.u, d: u.d, m: u.m }; })
     .sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : b.no - a.no);
   return { today: today, days: UN_DAYS, pend: pend, un: un.slice(0, 100), total: un.length };
@@ -86,7 +107,7 @@ function testUnpack() {
   let s = Date.now(); const u = retUnpack_(), a = Date.now() - s;
   s = Date.now(); const r = unReport_({}), b = Date.now() - s;
   s = Date.now(); const e = trackExtra_(), c = Date.now() - s;
-  Logger.log('Not unpacked ' + UN_DAYS + '+ days: ' + u.pend.length + ' -> ' + u.pend.map(x => x.no + ' (' + x.od + (x.wt ? ', waiting' : '') + ')').join(', '));
+  Logger.log('Not unpacked ' + UN_DAYS + '+ days: ' + u.pend.length + ' -> ' + u.pend.map(x => x.no + ' (' + x.od + (x.wt ? ', waiting' : '') + (x.c ? ', cancelled' : '') + ')').join(', '));
   Logger.log('Unpacked: ' + u.total + ' -> ' + u.un.map(x => x.no).join(', '));
   Logger.log('Report, all dates: ' + JSON.stringify(r.tot) + ', products ' + r.products.length + ', written off ' + r.off.length);
   Logger.log('Returns list: ' + e.ret.length + ' | ms: ' + [a, b, c].join(' / '));
