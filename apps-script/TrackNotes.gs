@@ -10,6 +10,7 @@
  *    "ReturnDates" (taken from the first "return" event in the PostEx history, see retLog_). The list is sorted by that return date (newest on
  *    top) and keeps a parcel for RT_DAYS days after it. Reasons are saved in a tab "ReturnReasons" (order, reason, by,
  *    time); a parcel with a reason stays in the list (in another colour) and the reason shows on the order for everyone.
+ *    A parcel that is still not unpacked UN_DAYS days after its return date stays in the list until it is (ReturnUnpack.gs).
  *    Admins can ask for any return-date range (retRange) to make a PDF.
  *
  * Wiring (small edits):
@@ -103,10 +104,10 @@ function retLog_(data, light) {
   if (changed) locked_(() => { const s = tnSheet_(RD); s.getRange(1, 1, 1, 3).setValues([TN_HEADS[RD]]).setFontWeight('bold'); s.getRange(2, 1, rows.length, 3).setValues(rows); });
   return m;
 }
-function retRows_(v, from, to) {   // returned orders whose return date is in [from, to], newest return first
-  const rd = retLog_(v, true), out = [];
+function retRows_(v, from, to, st) {   // returned orders whose return date is in [from, to], newest return first, with their unpacked state (ReturnUnpack.gs)
+  const rd = retLog_(v, true), out = [], s = st || unState_(), t = fd(new Date());
   v.forEach(x => { const n = String(x[0]), d = rd[n]; if (d && RET.test(String(x[6])) && d >= from && d <= to) out.push([d, x]); });
-  return out.sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : b[1][0] - a[1][0]).map(a => Object.assign(tnRow_(a[1]), { rd: a[0] }));
+  return out.sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : b[1][0] - a[1][0]).map(a => unMark_(Object.assign(tnRow_(a[1]), { rd: a[0] }), s, t));
 }
 function retRange_(b, user) {   // admin only: any return-date range, for the PDF
   if (user && !user.admin) throw new Error('Only an admin can make a date-wise returns report.');
@@ -123,8 +124,8 @@ function trackExtra_() {
   const rr = {}; tnRows_(RR).forEach(x => { if (x[0] && String(x[1]).trim()) rr[String(x[0])] = { r: String(x[1]), by: String(x[2]), at: x[3] instanceof Date ? Utilities.formatDate(x[3], TZ, 'dd MMM, h:mm a') : String(x[3]) }; });
   const out = [];
   v.sort((a, b) => b[0] - a[0]).forEach(x => { if (outSet[String(x[0])]) out.push(tnRow_(x)); });
-  let ret = []; try { ret = retRows_(v, cut, '9999'); } catch (e) {}   // with and without a reason; the app colours them
-  return { t: Date.now(), today: t, out: out, ret: ret, rm: rm, rr: rr, rtDays: RT_DAYS };
+  let ret = []; try { ret = retRows_(v, '0000', '9999').filter(x => x.rd >= cut || x.od); } catch (e) {}   // last RT_DAYS days, and older ones that are still not unpacked
+  return { t: Date.now(), today: t, out: out, ret: ret, rm: rm, rr: rr, rtDays: RT_DAYS, unDays: UN_DAYS };
 }
 
 function remarkAdd_(b, user) {
