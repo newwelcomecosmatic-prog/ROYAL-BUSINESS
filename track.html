@@ -282,19 +282,36 @@ function pick(n){sel=+n;dOpen=n;const x=idx[n];if(!x)return;$('dp').innerHTML=ca
 let wasWide=wide();window.addEventListener('resize',()=>{if(wide()!==wasWide){wasWide=wide();if(L)tab(cur)}});
 const loadJs=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('load'));document.head.appendChild(e)});
 let pdfLib=null;
+// Out for delivery report: one portrait A4 page with grid lines; the font gets smaller until every section fits
+function pdfOut(J){const gs=outGroups(curList),tot=curList.reduce((t,x)=>t+(+x.cod||0),0),rmT=x=>rmOf(x.no).map(r=>r.by+': '+r.note).join(' | '),
+  OGC={o:[47,127,216],d:[22,147,111],a:[217,128,26],r:[214,69,75],z:[138,135,153]},now=new Date(),
+  dt=now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}),tm=now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),
+  head=['Order','Date','Customer','Phone','City','Status','Tracking','COD','Remarks'];
+ const make=f=>{const d=new J.jsPDF({orientation:'p',unit:'pt',format:'a4'}),W=d.internal.pageSize.getWidth(),M=20,k=f/8;
+  d.setFillColor(21,122,125);d.rect(0,0,W,46,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(16);d.text('ROYAL WELCOME',M,22);
+  d.setFont('helvetica','normal');d.setFontSize(9.5);d.text('Out for delivery report',M,36);d.setFont('helvetica','bold');d.setFontSize(13);d.text(dt,W-M,22,{align:'right'});
+  d.setFont('helvetica','normal');d.setFontSize(8.5);d.text('Printed '+tm,W-M,36,{align:'right'});
+  d.setTextColor(30,27,46);d.setFont('helvetica','bold');d.setFontSize(11);d.text('Orders: '+curList.length+'     Total COD: Rs '+tot.toLocaleString('en-US'),M,64);
+  let y=74;const hh=Math.max(12,16*k);
+  gs.forEach(g=>{const c=OGC[g.k];d.setFillColor(c[0],c[1],c[2]);d.rect(M,y,W-2*M,hh,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(Math.max(7,9*k));
+   d.text(g.t+'  ('+g.rows.length+')',M+5,y+hh/2+3*k);d.text('COD: Rs '+g.cod.toLocaleString('en-US'),W-M-5,y+hh/2+3*k,{align:'right'});
+   d.autoTable({startY:y+hh,theme:'grid',head:[head],body:g.rows.map(x=>[x.no,x.date,x.name,x.phone,x.city,x.status||'Not booked',x.tracking||'-',(+x.cod||0).toLocaleString('en-US'),rmT(x)]),
+    styles:{fontSize:f,cellPadding:Math.max(1.5,2.5*k),overflow:'linebreak',lineColor:[150,160,160],lineWidth:0.5,textColor:[30,27,46]},headStyles:{fillColor:[21,122,125],textColor:255,fontSize:f},
+    margin:{left:M,right:M,top:20,bottom:20},columnStyles:{0:{cellWidth:34},1:{cellWidth:50},2:{cellWidth:72},3:{cellWidth:58},4:{cellWidth:50},5:{cellWidth:80},6:{cellWidth:56},7:{cellWidth:42,halign:'right'}}});
+   y=d.lastAutoTable.finalY+Math.max(5,9*k)});
+  return d};
+ let d;for(let f=8;f>=4.5;f-=0.5){d=make(f);if(d.getNumberOfPages()===1)break}
+ d.save('Out_for_delivery_'+new Date().toISOString().slice(0,10)+'.pdf')}
 async function pdfCur(){const b=$('pdfb');b.disabled=true;RWLoad.start();
  try{pdfLib=pdfLib||loadJs('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js').then(()=>loadJs('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'));await pdfLib}catch(e){pdfLib=null}finally{RWLoad.end();b.disabled=false}
- const J=window.jspdf;if(!J||!J.jsPDF){alert('PDF library could not load. Check your internet and try again.');return}const d=new J.jsPDF({orientation:'l',unit:'pt',format:'a4'});if(!d.autoTable){alert('PDF table plugin could not load. Check your internet and try again.');return}
+ const J=window.jspdf;if(!J||!J.jsPDF){alert('PDF library could not load. Check your internet and try again.');return}if(cur==='o'){pdfOut(J);return}const d=new J.jsPDF({orientation:'l',unit:'pt',format:'a4'});if(!d.autoTable){alert('PDF table plugin could not load. Check your internet and try again.');return}
  const W=d.internal.pageSize.getWidth(),tot=curList.reduce((t,x)=>t+(+x.cod||0),0),hl=cur==='h',rx=cur==='x',rmT=x=>rmOf(x.no).map(r=>r.by+': '+r.note).join(' | '),anyRm=cur==='o'||curList.some(x=>rmOf(x.no).length);
  d.setFillColor(21,122,125);d.rect(0,0,W,60,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(21);d.text('ROYAL WELCOME',32,31);d.setFont('helvetica','normal');d.setFontSize(11);d.text('Order Tracking report',32,48);
  d.setTextColor(30,27,46);d.setFont('helvetica','bold');d.setFontSize(15);d.text(curTitle,32,88);d.setFont('helvetica','normal');d.setFontSize(9.5);const subL=d.splitTextToSize(curSub+'   |   Orders: '+curList.length+'   |   Total COD: Rs '+tot.toLocaleString('en-US')+'   |   Printed: '+new Date().toLocaleString(),W-64);d.text(subL,32,104);const y0=104+subL.length*12;
  const head=rx?['Order','Return date','Order date','Customer','Phone','City','Status','COD','Unpacked','Return reason','Remarks']:['Order','Date','Customer','Phone','City','Status','Tracking','COD'].concat(hl?['Highlighted by / reason']:[],anyRm?['Remarks']:[]);
  const body=curList.map(x=>{if(rx){const r=rrOf(x.no);return [x.no,x.rd||'-',x.date,x.name,x.phone,x.city,x.status,x.cod,unTxt(x),r?r.r+' ('+r.by+')':'NOT WRITTEN',rmT(x)]}return [x.no,x.date,x.name,x.phone,x.city,x.status||'Not booked',x.tracking||'-',x.cod].concat(hl?[(x.hls||[]).map(h=>h.by+': '+h.note).join(' | ')]:[],anyRm?[rmT(x)]:[])});
  const tOpt={styles:{fontSize:8.5,cellPadding:4,overflow:'linebreak'},headStyles:{fillColor:[21,122,125],textColor:255},alternateRowStyles:{fillColor:[241,247,246]},margin:{left:32,right:32},columnStyles:{7:{halign:'right'}},didParseCell:c=>{if(rx&&c.section==='body'&&((c.column.index===9&&c.cell.raw==='NOT WRITTEN')||(c.column.index===8&&/^NOT UNPACKED/.test(c.cell.raw))))c.cell.styles.textColor=[214,69,75]}};
- if(cur==='o'){const OGC={o:[47,127,216],d:[22,147,111],a:[217,128,26],r:[214,69,75],z:[138,135,153]},H=d.internal.pageSize.getHeight();let y=y0;
-  outGroups(curList).forEach(g=>{if(y>H-90){d.addPage();y=40}const c=OGC[g.k];d.setFillColor(c[0],c[1],c[2]);d.rect(32,y,W-64,22,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(11);d.text(g.t+'  ('+g.rows.length+')',40,y+15);d.text('COD: Rs '+g.cod.toLocaleString('en-US'),W-40,y+15,{align:'right'});
-   d.autoTable(Object.assign({},tOpt,{columnStyles:{0:{cellWidth:42},1:{cellWidth:62},2:{cellWidth:100},3:{cellWidth:80},4:{cellWidth:70},5:{cellWidth:100},6:{cellWidth:80},7:{cellWidth:52,halign:'right'}},startY:y+22,head:[head],body:body.slice(curList.indexOf(g.rows[0]),curList.indexOf(g.rows[0])+g.rows.length)}));y=d.lastAutoTable.finalY+20})}
- else d.autoTable(Object.assign({},tOpt,{startY:y0,head:[head],body:body}));
+ d.autoTable(Object.assign({},tOpt,{startY:y0,head:[head],body:body}));
  d.save(curTitle.replace(/[^a-z0-9]+/gi,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf')}
 (function(){try{user=sessionStorage.getItem('tu')||'';pin=sessionStorage.getItem('pin')||'';if(!(user&&pin)){const lu=localStorage.getItem('trk_last');if(lu){$('un').value=lu;setTimeout(()=>$('pin').focus(),0)}return}$('un').value=user;const sn=snapRead();
  if(sn&&sn.L){useSnap(sn);bgRefresh()}else login()}catch(e){}})();
