@@ -1,8 +1,9 @@
 /* ================= MANAGER REPORTS (Manager > Reports) =================
  * Copy of the Apps Script file "ManagerReports.gs". It only READS the sheet.
  *
- * Wiring in CORE.gs (one small edit, in the doPost action map):
- *     mgrReport: () => mgrReport_(b),
+ * Wiring in CORE.gs (two small edits):
+ *   1. doPost, after the action map:   A.mgrReport = () => mgrReport_(b);
+ *   2. READS: add 'mgrReport' (a read: it must not clear the cache of the other pages)
  *   (Manager only: nothing to add in ALLOW.)
  * Uses partyReport_ (PartyReport.gs), vFull_ (FullKhata.gs), oldTab_ (PartyReport.gs), rows_, norm_, fd.
  *
