@@ -1,6 +1,6 @@
 /* ================= UNPACKED RETURNS: LIST, 20-DAY REMINDER AND DATE-WISE REPORT =================
  * Copy of the Apps Script file "ReturnUnpack.gs" (new file in the Apps Script project). It only reads the sheet, except
- * unCancel_ (status of a scanned Unbooked parcel) and unSheet_ (the "UNPACKED" column of the Data tab).
+ * unCancel_ / unDone_ (status of a scanned Unbooked parcel, and of an approved one) and unSheet_ (the "UNPACKED" column of the Data tab).
  *
  * A returned parcel is "unpacked" when its scan (Return app) is approved by the manager, or when the manager presses
  * "Received in warehouse". Written-off parcels are closed: they are neither unpacked nor pending.
@@ -11,6 +11,7 @@
  *
  * Cancelled orders whose stock went out and has not come back are in the Return app's "Not unpacked" list from the first
  * day (their goods never travelled). An "Unbooked" parcel that is scanned as a return becomes "Cancelled" (unCancel_).
+ * When the manager approves a scan, an order that is still open (Booked, Self, Pending ...) becomes "Cancelled" too (unDone_).
  *
  * Wiring in CORE.gs (small edits):
  *   1. next to "A.trackExtra = ...":  A.retUnpack = () => retUnpack_(); A.unReport = () => unReport_(b);
@@ -99,7 +100,19 @@ function unFilter_(s, c) {   // the filter on the Data tab ends one column befor
   f.remove(); const nf = s.getRange(top, a, rows, c - a + 1).createFilter();
   cr.forEach(x => { if (x[1]) nf.setColumnFilterCriteria(x[0], x[1]); });
 }
+// Approved scan: the parcel is back, so an order that is still open becomes "Cancelled". Delivered and Returned stay, and so does any
+// PostEx status with "return" in it: PostEx turns that one into Returned, and the returns list and reports need it.
+function unDone_(scan) {
+  return locked_(() => {
+    const r = rows_(RS, 15).find(x => x[0] === scan && x[10] === 'APPROVED'); if (!r) return 0;
+    const i = rows_(DATA, 7).findIndex(x => +x[0] === +r[2]); if (i < 0) return 0;
+    const c = sh_(DATA).getRange(i + 2, 7), st = String(c.getValue()).trim(); if (FINAL.test(st) || /return/i.test(st)) return 0;
+    c.setValue('Cancelled'); sh_(DATA).getRange(i + 2, 9).setValue(new Date());
+    return 1;
+  });
+}
 function unAfter_(b) {   // the approval is already saved: a problem here must not show as a failed save, the 15-minute run tries again
+  if (b.a === 'retApprove') try { unDone_(b.scan); } catch (e) { Logger.log('Status after approval: ' + e.message); }
   if (b.a === 'retApprove' || b.a === 'returnReceive') try { unSheet_(); } catch (e) { Logger.log('Unpacked column: ' + e.message); }
 }
 
