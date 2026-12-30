@@ -1,5 +1,6 @@
 /* ================= UNPACKED RETURNS: LIST, 20-DAY REMINDER AND DATE-WISE REPORT =================
- * Copy of the Apps Script file "ReturnUnpack.gs" (new file in the Apps Script project). It only reads the sheet.
+ * Copy of the Apps Script file "ReturnUnpack.gs" (new file in the Apps Script project). It only reads the sheet, except
+ * unCancel_ (status of a scanned Unbooked parcel) and unSheet_ (the "UNPACKED" column of the Data tab).
  *
  * A returned parcel is "unpacked" when its scan (Return app) is approved by the manager, or when the manager presses
  * "Received in warehouse". Written-off parcels are closed: they are neither unpacked nor pending.
@@ -21,6 +22,9 @@
  *   retLookup_: warn: unWarn_(st) || (RETURNED.test(st) ? ...)
  *   retSubmit_: String(b.note || '').slice(0, 300) -> unNote_(b.note, look.order.status);
  *               after setValues(rows):  unCancel_(look.order);
+ * "UNPACKED" column in the Data tab (unSheet_):
+ *   CORE.gs, doPost:      vtAfter_(b); return res;   ->   vtAfter_(b); unAfter_(b); return res;
+ *   POSTEX.gs, autoTick:  before the CacheService line   try { unSheet_(); } catch (e) { Logger.log(e.message); }
  * TrackNotes.gs (retRows_, trackExtra_) uses unState_ from this file, so add this file first.
  */
 const UN_DAYS = 20, UNBOOKED = /^un-?booked$/i, CANCELLED = /^(cancel(l*ed)?|cancal)$/i;
@@ -71,6 +75,32 @@ function unCancel_(order) {
   if (!UNBOOKED.test(order.status)) return;
   const i = rows_(DATA, 7).findIndex(x => +x[0] === +order.no && UNBOOKED.test(String(x[6]).trim())); if (i < 0) return;
   sh_(DATA).getRange(i + 2, 7).setValue('Cancelled'); sh_(DATA).getRange(i + 2, 9).setValue(new Date());
+}
+
+// Data tab, column "UNPACKED" (made after the last column on the first run): "Unpacked" beside every order that is unpacked, else empty.
+// It is worked out again by order number after each approval and every 15 minutes, so sorting or deleting rows cannot leave it wrong.
+function unSheet_() {
+  return locked_(() => {
+    const s = sh_(DATA), l = s.getLastRow(), w = s.getLastColumn(); if (l < 2) return 0;
+    let c = s.getRange(1, 1, 1, w).getValues()[0].map(x => norm_(x)).indexOf('UNPACKED') + 1;
+    if (!c) {
+      c = Math.max(w, HEADS[DATA].length) + 1; ensureCols_(s, c); s.getRange(1, c).setValue('UNPACKED').setFontWeight('bold');
+      try { unFilter_(s, c); } catch (e) { Logger.log('Data filter: ' + e.message); }
+    }
+    const un = unState_().un, no = s.getRange(2, 1, l - 1, 1).getValues(), R = s.getRange(2, c, l - 1, 1), cur = R.getValues();
+    const want = no.map(x => [+x[0] && un[+x[0]] ? 'Unpacked' : '']), n = want.filter((x, i) => x[0] !== String(cur[i][0])).length;
+    if (n) R.setValues(want);
+    return n;
+  });
+}
+function unFilter_(s, c) {   // the filter on the Data tab ends one column before: make it one wider, with the same conditions, so its sort moves this column too
+  const f = s.getFilter(), r = f && f.getRange(); if (!r || r.getLastColumn() !== c - 1) return;
+  const top = r.getRow(), a = r.getColumn(), rows = r.getNumRows(), cr = []; for (let i = a; i < c; i++) cr.push([i, f.getColumnFilterCriteria(i)]);
+  f.remove(); const nf = s.getRange(top, a, rows, c - a + 1).createFilter();
+  cr.forEach(x => { if (x[1]) nf.setColumnFilterCriteria(x[0], x[1]); });
+}
+function unAfter_(b) {   // the approval is already saved: a problem here must not show as a failed save, the 15-minute run tries again
+  if (b.a === 'retApprove' || b.a === 'returnReceive') try { unSheet_(); } catch (e) { Logger.log('Unpacked column: ' + e.message); }
 }
 
 function retUnpack_() {   // Return app: parcels not unpacked for UN_DAYS days and cancelled orders (oldest first), and the last 100 unpacked parcels

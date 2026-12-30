@@ -12,13 +12,14 @@
  *      'shop'   -> shop products of the online bills with order no and order status (status: delivered | returned | cancelled | open)
  *      'sale'   -> parties sale: which party took which product, qty and amount (approved bills, returns deducted)
  *      'cash'   -> cash flow: every payment in and out (status: in | out)
+ *      'ret'    -> return products: what came back in the unpacked parcels, usable / damaged / missing (date = approval of the scan; unReport_, ReturnUnpack.gs)
  * Every report returns the same shape, so the app draws the screen and the PDF with one piece of code:
  *   { t, title, name, from, to, kpis:[[label, value]], tables:[{title, head, num:[number columns], rows, foot, bold:[row numbers]}], notes:[] }
  */
 function mgrReport_(b) {
   const iso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s : '', o = { name: String(b.name || '').trim(), from: iso(b.from), to: iso(b.to), status: String(b.status || '') };
   if (o.from && o.to && o.from > o.to) throw new Error('"From" date is after "To" date');
-  const R = { party: mrKhata_, vendor: mrKhata_, shop: mrShop_, sale: mrSale_, cash: mrCash_ }[b.t]; if (!R) throw new Error('Unknown report');
+  const R = { party: mrKhata_, vendor: mrKhata_, shop: mrShop_, sale: mrSale_, cash: mrCash_, ret: mrReturn_ }[b.t]; if (!R) throw new Error('Unknown report');
   o.t = b.t; return Object.assign({ t: b.t, name: '', from: o.from, to: o.to, notes: [] }, R(o));
 }
 function mrDay_(v) {
@@ -99,6 +100,17 @@ function mrSale_(o) {
   if (!one) T.push({ title: 'Which party took which product', head: ['Party', 'Product', 'Qty', 'Avg rate', 'Amount'], num: [2, 3, 4], rows: rows, bold: bold, foot: ['Total', '', Q, '', A] });
   return { title: 'Parties sale', name: one, kpis: [[one ? 'Products' : 'Parties', one ? I.length : P.length], ['Bills', B], ['Qty', Q], ['Amount', A]], tables: T,
     notes: ['Approved bills only. Party returns are already deducted.'].concat(old ? ['Old khata sale in these dates: Rs ' + old.toLocaleString('en-US') + '. It is not counted above because its product detail is not in this app.'] : []) };
+}
+
+/* ---------- return products: unpacked parcels, usable / damaged / missing ---------- */
+function mrReturn_(o) {
+  const r = unReport_(o), nm = i => i.p + (i.shop ? ' (shop item)' : ''), qt = i => i.u + i.d + i.m, a = [];
+  r.parcels.slice().reverse().forEach(x => x.items.forEach(i => a.push([x.at, '#' + x.no, nm(i), qt(i), i.u, i.d, i.m])));
+  const P = r.products.map(p => [nm(p), qt(p), p.u, p.d, p.m]).sort((x, y) => y[1] - x[1]), T = [3, 4, 5, 6].map(i => mrSum_(a, x => x[i]));
+  return { title: 'Return products', kpis: [['Parcels', r.parcels.length], ['Return qty', T[0]], ['Usable', T[1]], ['Damaged', T[2]], ['Missing', T[3]]],
+    tables: [{ title: 'Product wise', head: ['Product', 'Qty', 'Usable', 'Damaged', 'Missing'], num: [1, 2, 3, 4], rows: P, foot: ['Total'].concat(T) },
+      { title: 'Date wise', head: ['Date', 'Order no', 'Product', 'Qty', 'Usable', 'Damaged', 'Missing'], num: [3, 4, 5, 6], rows: a, foot: ['', '', 'Total'].concat(T) }],
+    notes: ['Date is the day the parcel was unpacked (scan approved). Qty = usable + damaged + missing.'].concat(r.off.length ? ['Written off in these dates, not counted here: ' + r.off.map(n => '#' + n).join(', ')] : []) };
 }
 
 /* ---------- cash flow: every payment in and out ---------- */

@@ -1,4 +1,4 @@
-// Manager > Reports: party khata, vendor khata, shop products, parties sale, cash flow. Screen and PDF.
+// Manager > Reports: party khata, vendor khata, shop products, parties sale, return products, cash flow. Screen and PDF.
 // Server file: apps-script/ManagerReports.gs (action "mgrReport"). Uses $, esc, money, api, bals from manager.html.
 const MR=(function(){
  const ST={shop:[['','All status'],['delivered','Delivered'],['open','In process'],['returned','Returned'],['cancelled','Cancelled']],cash:[['','Cash in + out'],['in','Cash in only'],['out','Cash out only']]};
@@ -7,6 +7,7 @@ const MR=(function(){
   ['vendor','Vendor khata','vtl','Vendor','Blank vendor = all vendors. Blank dates = complete record with the old khata.'],
   ['shop','Shop products','','','Shop items of the online bills, with order number and order status. Date is the bill date.'],
   ['sale','Parties sale','ptl','Party','Which party took which product, how many and for how much. Blank party = all parties.'],
+  ['ret','Return products','','','Which product came back and how many: usable, damaged and missing. Date is the day the parcel was unpacked (scan approved).'],
   ['cash','Cash flow','','','In: parties, advance, rider, PostEx, Leopard. Out: vendors, expenses and other payments.']];
  let t='party',last=null,seq=0;
  const iso=d=>d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
@@ -27,7 +28,7 @@ const MR=(function(){
  function draw(r){const c=(T,i)=>T.num.includes(i)?' class="n"':'';
   $('mro').innerHTML='<div class="c"><div class="r" style="align-items:center"><div><h2 style="margin:0">'+esc(r.title)+(r.name?' &mdash; '+esc(r.name):'')+'</h2><div class="mu">'+esc(range(r))+'</div></div><button class="b s sm" style="flex:none" onclick="MR.save()">Download PDF</button></div>'+
    '<div class="rpk">'+r.kpis.map(k=>'<div><small>'+esc(k[0])+'</small><b>'+money(k[1])+'</b></div>').join('')+'</div>'+r.notes.map(n=>'<p class="mu" style="margin:4px 0">'+esc(n)+'</p>').join('')+'</div>'+
-   r.tables.map(T=>'<div class="c sc">'+(T.title?'<h2>'+esc(T.title)+'</h2>':'')+'<table class="tb"><thead><tr>'+T.head.map((h,i)=>'<th'+c(T,i)+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+   r.tables.map(T=>'<div class="c sc">'+(T.title?'<h2>'+esc(T.title)+'</h2>':'')+'<table class="tb'+(r.t==='ret'?' cmp':'')+'"><thead><tr>'+T.head.map((h,i)=>'<th'+c(T,i)+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
     (T.rows.map((w,n)=>'<tr'+((T.bold||[]).includes(n)?' class="ob"':'')+'>'+w.map((v,i)=>'<td'+c(T,i)+(T.head[i]==='Date'?' style="white-space:nowrap"':'')+'>'+(T.head[i]==='Status'&&T.head[1]==='Order no'?badge(v):esc(cell(v)))+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+T.head.length+'" class="mu">Nothing in these dates.</td></tr>')+
     (T.rows.length?'<tr class="ob">'+T.foot.map((v,i)=>'<td'+c(T,i)+'>'+esc(cell(v))+'</td>').join('')+'</tr>':'')+'</tbody></table></div>').join('')}
  function save(){const r=last,J=window.jspdf;if(!r)return;if(!J||!J.jsPDF.API.autoTable){alert('PDF library could not load. Check internet and try again.');return}
