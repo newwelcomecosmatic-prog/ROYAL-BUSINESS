@@ -9,7 +9,7 @@
  * 3. Returns list: every order whose status has "return" in it. The day it is first seen as returned is kept in a tab
  *    "ReturnDates" (taken from the first "return" event in the PostEx history, see retLog_). The list is sorted by that return date (newest on
  *    top) and keeps a parcel for RT_DAYS days after it. Reasons are saved in a tab "ReturnReasons" (order, reason, by,
- *    time); a parcel with a reason stays in the list (in another colour) and the reason shows on the order for everyone.
+ *    time), one row per order and person: everybody writes their own reason and sees the reasons of all the others.
  *    A parcel that is still not unpacked UN_DAYS days after its return date stays in the list until it is (ReturnUnpack.gs).
  *    Admins can ask for any return-date range (retRange) to make a PDF.
  *
@@ -121,11 +121,16 @@ function trackExtra_() {
   const outSet = {}; now.forEach(n => outSet[n] = 1);   // read-only requests reuse the first read of a tab, so add today's new ones by hand
   tnRows_(OL).forEach(x => { if (tnDate_(x[0]) === t) outSet[String(x[1])] = 1; });
   const rm = {}; tnRows_(RM).forEach(x => { if (!x[2] || !String(x[4]).trim()) return; const k = String(x[2]); (rm[k] = rm[k] || []).push({ id: String(x[0]), by: String(x[3]), note: String(x[4]), at: x[1] instanceof Date ? Utilities.formatDate(x[1], TZ, 'dd MMM, h:mm a') : String(x[1]) }); });
-  const rr = {}; tnRows_(RR).forEach(x => { if (x[0] && String(x[1]).trim()) rr[String(x[0])] = { r: String(x[1]), by: String(x[2]), at: x[3] instanceof Date ? Utilities.formatDate(x[3], TZ, 'dd MMM, h:mm a') : String(x[3]) }; });
+  const rs = {}, rr = {};   // rs[no] = the reason of every person; rr[no] = the last one (for app pages opened before this change)
+  tnRows_(RR).forEach(x => {
+    if (!x[0] || !String(x[1]).trim()) return;
+    const k = String(x[0]), o = { r: String(x[1]), by: String(x[2]), at: x[3] instanceof Date ? Utilities.formatDate(x[3], TZ, 'dd MMM, h:mm a') : String(x[3]) };
+    (rs[k] = rs[k] || []).push(o); rr[k] = o;
+  });
   const out = [];
   v.sort((a, b) => b[0] - a[0]).forEach(x => { if (outSet[String(x[0])]) out.push(tnRow_(x)); });
   let ret = []; try { ret = retRows_(v, '0000', '9999').filter(x => x.rd >= cut || x.od); } catch (e) {}   // last RT_DAYS days, and older ones that are still not unpacked
-  return { t: Date.now(), today: t, out: out, ret: ret, rm: rm, rr: rr, rtDays: RT_DAYS, unDays: UN_DAYS };
+  return { t: Date.now(), today: t, out: out, ret: ret, rm: rm, rr: rr, rs: rs, rtDays: RT_DAYS, unDays: UN_DAYS };
 }
 
 function remarkAdd_(b, user) {
@@ -144,11 +149,11 @@ function remarkDel_(b, user) {
   });
   return trackExtra_();
 }
-function retReason_(b, user) {
+function retReason_(b, user) {   // one reason per person: writing again changes only your own
   const by = tnWho_(user), no = dig_(b.order), r = String(b.reason || '').trim().slice(0, 500);
   if (!no) throw new Error('Order number missing'); if (!r) throw new Error('Please write the return reason.');
   locked_(() => {
-    const s = tnSheet_(RR), v = tnRows_(RR), i = v.findIndex(x => dig_(x[0]) === no), row = [+no, r, by, new Date()];
+    const s = tnSheet_(RR), v = tnRows_(RR), i = v.findIndex(x => dig_(x[0]) === no && String(x[2]).trim().toLowerCase() === by.toLowerCase()), row = [+no, r, by, new Date()];
     if (i >= 0) s.getRange(i + 2, 1, 1, 4).setValues([row]); else s.getRange(s.getLastRow() + 1, 1, 1, 4).setValues([row]);
   });
   return trackExtra_();
