@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><script src="loader.js"></script><meta charset="utf-8"><script>if(window.top!==window)document.documentElement.classList.add('emb')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Royal Rider</title>
-<link rel="manifest" href="manifest-rider.json"><meta name="theme-color" content="#6C47D9"><link rel="apple-touch-icon" href="icon-rider-192.png">
+<link rel="manifest" href="manifest-rider.json"><meta name="theme-color" content="#F25500"><link rel="apple-touch-icon" href="icon-rider-192.png">
 <style>:root{--bg:#f2f4f8;--cd:#fff;--tx:#18212d;--mu:#667386;--pr:#1F4E78;--ok:#1a7f37;--bad:#c62828;--wn:#b26a00;--bd:#d8dde6}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
 header{background:var(--pr);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top,0px))}header b{font-size:18px;margin-right:auto}header small{opacity:.85}
@@ -16,34 +16,38 @@ button.b,a.b{display:block;text-align:center;text-decoration:none;background:var
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:9}.ov>.c{width:100%;max-width:520px;max-height:92vh;overflow:auto;margin:0;border-radius:16px 16px 0 0}
 #lg{max-width:360px;margin:70px auto}
 
-header{background:#1a7f37}
 .k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.k div{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px}.k small{color:var(--mu);display:block}.k b{font-size:19px}.k4{grid-template-columns:repeat(2,1fr)}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.pc{cursor:pointer}.big{font-size:26px;font-weight:700}.cash{font-size:28px;font-weight:800;color:var(--ok)}
 h3{margin:16px 0 8px;font-size:14px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
 
-/* ROYAL THEME - light only, purple (from the logo) */
-:root{color-scheme:light;--bg:#F5F3FB;--cd:#FFFFFF;--tx:#241B3D;--mu:#7A7396;--pr:#6C47D9;--ok:#1B9E7E;--bad:#D6454B;--wn:#D9801A;--bd:#E9E4F7}
-body{background:#F5F3FB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%236C47D9' stroke-width='1.6' opacity='.08' stroke-linejoin='round'%3E%3Cpath d='M40 28a10 10 0 0110 10c0 8-10 18-10 18s-10-10-10-18a10 10 0 0110-10z'/%3E%3Ccircle cx='40' cy='38' r='3.5'/%3E%3Cpath d='M104 104l14-6 14 6v14l-14 6-14-6z M104 104l14 6 14-6 M118 110v14'/%3E%3Cpath d='M128 30h12M134 24v12'/%3E%3C/g%3E%3C/svg%3E")!important}
-body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(520px 340px at 0% 0%,#E6DCFF,transparent 70%),radial-gradient(480px 380px at 100% 40%,#DCEAFF,transparent 70%),radial-gradient(420px 300px at 20% 100%,#FFE9D6,transparent 70%)}
-header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 90' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='none' stroke='white' stroke-linecap='round'%3E%3Cpath d='M0 70C70 20 130 95 210 45S350 5 420 40' stroke-width='12' opacity='.14'/%3E%3Cpath d='M0 85C90 40 150 100 240 60S370 30 420 70' stroke-width='6' opacity='.12'/%3E%3C/g%3E%3Cg fill='white' opacity='.24'%3E%3Cpath d='M330 8a9 9 0 019 9c0 7-9 16-9 16s-9-9-9-16a9 9 0 019-9z'/%3E%3Crect x='258' y='52' width='16' height='13' rx='2'/%3E%3Cpath d='M384 48a7 7 0 017 7c0 5-7 12-7 12s-7-7-7-12a7 7 0 017-7z'/%3E%3C/g%3E%3C/svg%3E") no-repeat right center/cover,linear-gradient(135deg,#8A6CF0,#4C2FB0)!important;box-shadow:0 4px 18px rgba(76,47,176,.28)}
-.c,.k div{border:1px solid #EFEAFB!important;border-radius:16px!important;box-shadow:0 6px 20px rgba(76,47,176,.09)}
-button.b,a.b{background:linear-gradient(135deg,#8A6CF0,#5B3CC4)!important;box-shadow:0 5px 14px rgba(91,60,196,.28);border-radius:12px!important}
-button.b.s{background:#fff!important;color:#5B3CC4!important;border:1px solid #CFC3F5!important;box-shadow:none}
-input,select,textarea{background:#FAF8FF!important;border-color:#E2DBF5!important;border-radius:10px!important}
-input:focus,select:focus,textarea:focus{outline:2px solid #B7A4F2;border-color:#8A6CF0!important}
-.bg.go{background:#6C47D922!important;color:#5B3CC4!important}.tb td{border-bottom:1px solid #F0ECFA!important}.tb th{border-bottom:1px solid #E9E4F7!important}
-@media(max-width:760px){nav{background:linear-gradient(135deg,#7A58E6,#4C2FB0)!important;box-shadow:0 -4px 16px rgba(76,47,176,.25)}}
-#lg{box-shadow:0 14px 40px rgba(76,47,176,.18)}
+/* ROYAL THEME - light only, orange + red (from the Rider app icon) */
+:root{color-scheme:light;--bg:#FFF7F0;--cd:#FFFFFF;--tx:#2E1710;--mu:#806A5F;--pr:#D84300;--rwbar:#8A0000;--ok:#1B9E7E;--bad:#D6454B;--wn:#D9801A;--bd:#F6E3D6}
+body{background:#FFF7F0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%23E85A00' stroke-width='1.6' opacity='.08' stroke-linejoin='round'%3E%3Cpath d='M40 28a10 10 0 0110 10c0 8-10 18-10 18s-10-10-10-18a10 10 0 0110-10z'/%3E%3Ccircle cx='40' cy='38' r='3.5'/%3E%3Cpath d='M104 104l14-6 14 6v14l-14 6-14-6z M104 104l14 6 14-6 M118 110v14'/%3E%3Cpath d='M128 30h12M134 24v12'/%3E%3C/g%3E%3C/svg%3E")!important}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(520px 340px at 0% 0%,#FFE0BD,transparent 70%),radial-gradient(480px 380px at 100% 40%,#FFE9DF,transparent 70%),radial-gradient(420px 300px at 20% 100%,#FFF0C2,transparent 70%)}
+header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 90' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='none' stroke='white' stroke-linecap='round'%3E%3Cpath d='M0 70C70 20 130 95 210 45S350 5 420 40' stroke-width='12' opacity='.14'/%3E%3Cpath d='M0 85C90 40 150 100 240 60S370 30 420 70' stroke-width='6' opacity='.12'/%3E%3C/g%3E%3Cg fill='white' opacity='.24'%3E%3Cpath d='M330 8a9 9 0 019 9c0 7-9 16-9 16s-9-9-9-16a9 9 0 019-9z'/%3E%3Crect x='258' y='52' width='16' height='13' rx='2'/%3E%3Cpath d='M384 48a7 7 0 017 7c0 5-7 12-7 12s-7-7-7-12a7 7 0 017-7z'/%3E%3C/g%3E%3C/svg%3E") no-repeat right center/cover,linear-gradient(120deg,#FF8A00 0%,#F25500 50%,#C40000 100%)!important;box-shadow:0 4px 18px rgba(150,50,0,.28)}
+.c,.k div{border:1px solid #F8E6DA!important;border-radius:16px!important;box-shadow:0 6px 20px rgba(150,50,0,.09)}
+button.b,a.b{background:linear-gradient(135deg,#F06400,#D43400)!important;box-shadow:0 5px 14px rgba(212,70,0,.28);border-radius:12px!important}
+button.b.s{background:#fff!important;color:#C23A00!important;border:1px solid #F7C3A1!important;box-shadow:none}
+input,select,textarea{background:#FFFBF8!important;border-color:#F2DCCD!important;border-radius:10px!important}
+input:focus,select:focus,textarea:focus{outline:2px solid #FFB987;border-color:#FF8A00!important}
+.bg.go{background:#2F7FD822!important;color:#1D62B0!important}.tb td{border-bottom:1px solid #F8EAE0!important}.tb th{border-bottom:1px solid #F6E3D6!important}
+@media(max-width:760px){nav{background:linear-gradient(120deg,#FF8A00 0%,#F25500 50%,#C40000 100%)!important;box-shadow:0 -4px 16px rgba(150,50,0,.25)}}
+#lg{box-shadow:0 14px 40px rgba(150,50,0,.18)}
 html.emb [onclick="logout()"]{display:none!important}
+header{border-bottom:3px solid #FFC21A}
+#t1:not(.s),#t2:not(.s){background:linear-gradient(135deg,#E3140A,#A80000)!important;box-shadow:0 5px 14px rgba(168,0,0,.25)}
+.k div{border-top:3px solid #FF7A00!important}.k:not(.k4) div:nth-child(2){border-top-color:#D90000!important}.k:not(.k4) div:nth-child(3){border-top-color:#1B9E7E!important}
+button.gn{background:linear-gradient(135deg,#27B08D,#148062)!important;box-shadow:0 5px 14px rgba(20,128,98,.25)}button.am{background:#D9801A!important;box-shadow:none}button.rd{background:#D6454B!important;box-shadow:none}
+#lg{border-top:4px solid #FFC21A!important;text-align:center}#lg img{width:88px;height:88px;display:block;margin:4px auto 10px;border-radius:20px}#lg h2{font-size:20px;margin-bottom:12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head><body>
-<div id="lg" class="c"><h2>Royal Rider</h2><input id="pin" type="password" inputmode="numeric" placeholder="PIN" onkeydown="if(event.key==='Enter')login()"><button class="b" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:8px"></div></div>
+<div id="lg" class="c"><img src="icon-rider-192.png" alt=""><h2>Royal Rider</h2><input id="pin" type="password" inputmode="numeric" placeholder="PIN" onkeydown="if(event.key==='Enter')login()"><button class="b" onclick="login()">Open</button><div id="le" class="bd" style="margin-top:8px"></div></div>
 <div id="ap" hidden><header><b>Royal Rider &mdash; Lahore</b><button class="lo" onclick="logout()">Log out</button></header>
-<main><div class="r" style="margin-bottom:12px"><button class="b" id="t1" style="margin:0;background:#1a7f37" onclick="tab(1)">Parcels</button><button class="b s" id="t2" style="margin:0" onclick="tab(2)">Day report</button></div>
+<main><div class="r" style="margin-bottom:12px"><button class="b" id="t1" style="margin:0" onclick="tab(1)">Parcels</button><button class="b s" id="t2" style="margin:0" onclick="tab(2)">Day report</button></div>
 <div id="pv"><div class="k"><div><small>Picked up</small><b id="k1">0</b></div><div><small>Pending (with me)</small><b id="k2">0</b></div><div><small>Updated today</small><b id="k3">0</b></div></div>
-<button class="b" style="background:#1a7f37" onclick="startScan()">Scan parcel to pick up</button>
+<button class="b" onclick="startScan()">Scan parcel to pick up</button>
 <div class="c" style="margin-top:12px"><h2>Add manually</h2><div class="r"><input id="mn" inputmode="numeric" placeholder="Order number" onkeydown="if(event.key==='Enter')find($('mn').value)"><button class="b" style="width:auto;margin:0;flex:none" onclick="find($('mn').value)">Pick up</button></div></div>
 <div class="r"><button class="b s" onclick="pickupPdf()">Pickup sheet (PDF)</button><button class="b s" onclick="load()">Refresh</button></div>
 <div id="list"></div></div>
@@ -79,7 +83,7 @@ function open_(x){cur=x;pend='';$('dt').hidden=false;let h=head(x);const hasDc=x
  if(isFin(x))h+='<div class="c mu" style="margin-top:10px">This parcel is already '+esc(st(x))+'. The rider cannot change it.</div>'+(hasDc?'<div class="cl"><span>My D.C</span><b>'+money(x.rdc)+'</b></div>':'');
  else if(!isWith(x))h+='<div class="c" style="margin-top:10px;background:var(--bg)"><div class="cl" style="border:0"><span>Delivery charges in the bill (customer pays)</span><b>Rs '+money(x.dc)+'</b></div><label class="m">My D.C &mdash; what the company pays me for this parcel</label><input id="dcv" type="number" inputmode="numeric" placeholder="e.g. 350"></div><button class="b" style="background:#1a7f37" onclick="pick()">Pick up</button>';
  else h+='<div class="cl" style="margin-top:8px"><span>My D.C (locked after pickup)</span><b>'+(hasDc?'Rs '+money(x.rdc):'-')+'</b></div><label class="m">Paid online by the customer (optional, only for Delivered)</label><input id="onv" type="number" inputmode="numeric" placeholder="0" value="'+(x.online||'')+'">'+
-  '<div class="g3" style="margin-top:8px"><button class="b" style="background:#1a7f37" onclick="delivered()">Delivered</button><button class="b" style="background:var(--wn)" onclick="ask(\'Pending\')">Pending</button><button class="b" style="background:var(--bad)" onclick="ask(\'Returned\')">Returned</button></div>'+
+  '<div class="g3" style="margin-top:8px"><button class="b gn" onclick="delivered()">Delivered</button><button class="b am" onclick="ask(\'Pending\')">Pending</button><button class="b rd" onclick="ask(\'Returned\')">Returned</button></div>'+
   '<div id="rmbox" hidden><label class="m" id="rml"></label><textarea id="rmk" rows="2" placeholder="Write the reason / remarks"></textarea><button class="b" id="rmb" onclick="confirmRm()">Confirm</button></div>';
  $('dc').innerHTML=h+'<button class="b s" onclick="closeD()">Close</button>'}
 function closeD(){$('dt').hidden=true;if(scanMode)resume()}
@@ -94,15 +98,15 @@ function resume(){if(!scanMode||qr)return;$('sc').hidden=false;$('sinfo').textCo
 function stopCam(){const q=qr;qr=null;return q?q.stop().then(()=>q.clear()).catch(()=>{}):Promise.resolve()}
 function stopScan(){scanMode=false;stopCam().then(()=>{$('sc').hidden=true;load()})}
 /* ---------- PDF (brand header, summary, tables) ---------- */
-const BLUE=[31,78,120];
+const BRAND=[200,50,0];
 function newDoc(title,sub){const J=window.jspdf;if(!J||!J.jsPDF.API.autoTable){alert('PDF library could not load. Check internet and try again.');return null}const d=new J.jsPDF({unit:'pt',format:'a4'});
- d.setFillColor(BLUE[0],BLUE[1],BLUE[2]);d.rect(0,0,595,64,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(21);d.text('ROYAL WELCOME',30,32);d.setFont('helvetica','normal');d.setFontSize(10);d.text(title,30,51);d.text(sub,565,51,{align:'right'});d.setTextColor(20,20,20);return d}
-const tbl=(d,y,head,body,o)=>{d.autoTable(Object.assign({startY:y,head:[head],body:body,theme:'grid',headStyles:{fillColor:BLUE,textColor:255},styles:{fontSize:9,cellPadding:4,valign:'top'},margin:{left:30,right:30}},o||{}));return d.lastAutoTable.finalY};
+ d.setFillColor(BRAND[0],BRAND[1],BRAND[2]);d.rect(0,0,595,64,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(21);d.text('ROYAL WELCOME',30,32);d.setFont('helvetica','normal');d.setFontSize(10);d.text(title,30,51);d.text(sub,565,51,{align:'right'});d.setTextColor(20,20,20);return d}
+const tbl=(d,y,head,body,o)=>{d.autoTable(Object.assign({startY:y,head:[head],body:body,theme:'grid',headStyles:{fillColor:BRAND,textColor:255},styles:{fontSize:9,cellPadding:4,valign:'top'},margin:{left:30,right:30}},o||{}));return d.lastAutoTable.finalY};
 function pickupPdf(){const w=rows.filter(isWith).sort(byNo);if(!w.length){alert('No parcels with you right now.');return}
  const d=newDoc('Rider Pickup Sheet',today());if(!d)return;const cod=w.reduce((t,x)=>t+(+x.cod||0),0),dcs=w.reduce((t,x)=>t+(+x.rdc||0),0);
  let y=tbl(d,80,['Summary',''],[['Total parcels',w.length],['Carried over (pending)',w.filter(isPend).length],['Total amount to collect (COD)','Rs '+money(cod)],['Total delivery charges (to pay the rider)','Rs '+money(dcs)]],{tableWidth:300,columnStyles:{1:{halign:'right'}}});
  y=tbl(d,y+16,['#','Order no','Name','Phone number','Address','Amount (COD)','Delivery charges'],w.map((x,i)=>[i+1,'#'+x.no+(isPend(x)?'\n(pending)':''),x.name,x.phone,x.address+', '+x.city,money(x.cod),money(x.rdc===''||x.rdc==null?0:x.rdc)]),
-  {styles:{fontSize:8.5,cellPadding:4,valign:'top'},columnStyles:{0:{cellWidth:22},1:{cellWidth:52},3:{cellWidth:68},5:{halign:'right',cellWidth:52},6:{halign:'right',cellWidth:56}},foot:[['','','','','Total',money(cod),money(dcs)]],footStyles:{fillColor:[228,235,244],textColor:20,fontStyle:'bold',halign:'right'}});
+  {styles:{fontSize:8.5,cellPadding:4,valign:'top'},columnStyles:{0:{cellWidth:22},1:{cellWidth:52},3:{cellWidth:68},5:{halign:'right',cellWidth:52},6:{halign:'right',cellWidth:56}},foot:[['','','','','Total',money(cod),money(dcs)]],footStyles:{fillColor:[253,235,224],textColor:20,fontStyle:'bold',halign:'right'}});
  y+=46;if(y>770){d.addPage();y=80}d.setFontSize(9);d.line(40,y,210,y);d.text('Rider signature',40,y+12);d.line(380,y,555,y);d.text('Received by (company)',380,y+12);d.save('pickup_sheet_'+today()+'.pdf')}
 function reportPdf(){const r=rpt,t=r.totals,d=newDoc('Rider Day Report',r.date);if(!d)return;
  let y=tbl(d,80,['Parcels',''],[['Picked up',t.picked],['Delivered',t.delivered],['Returned',t.returned],['Pending (stay with rider)',t.pending]],{tableWidth:260,columnStyles:{1:{halign:'right'}}});
@@ -113,7 +117,7 @@ function reportPdf(){const r=rpt,t=r.totals,d=newDoc('Rider Day Report',r.date);
  if(P.length)y=tbl(d,y+18,['Pending','Name','COD','Remarks'],P.map(x=>['#'+x.no,x.name,money(x.cod),x.remarks]),{columnStyles:{2:{halign:'right'}}});
  d.save('rider_report_'+r.date+'.pdf')}
 /* ---------- day report ---------- */
-function tab(n){$('pv').hidden=n!==1;$('rv').hidden=n!==2;$('t1').className='b'+(n===1?'':' s');$('t2').className='b'+(n===2?'':' s');$('t1').style.background=n===1?'#1a7f37':'';if(n===2){if(!$('rd').value)$('rd').value=today();report()}}
+function tab(n){$('pv').hidden=n!==1;$('rv').hidden=n!==2;$('t1').className='b'+(n===1?'':' s');$('t2').className='b'+(n===2?'':' s');if(n===2){if(!$('rd').value)$('rd').value=today();report()}}
 async function report(){try{const r=await api('riderReport',{date:$('rd').value}),t=r.totals;rpt=r;
  if(r.date===today()&&r.unresolved.length){$('rpt').innerHTML='<div class="c"><h2 class="bd">Day report is locked</h2><p>'+r.unresolved.length+' parcel(s) are still marked <b>Picked up</b>. Set each one to Delivered, Pending or Returned first (tap to open).</p>'+r.unresolved.map(x=>'<div class="cl pc" data-n="'+x.no+'" onclick="openU(this.dataset.n)"><span>#'+x.no+' '+esc(x.name)+'</span><b>'+money(x.cod)+'</b></div>').join('')+'</div>';return}
  if(!r.rows.length){$('rpt').innerHTML='<div class="c mu">No parcel activity on '+esc(r.date)+'.</div>';return}
