@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="ur-Latn"><head><meta charset="utf-8">
+<!-- Customer page, opened from the rider's WhatsApp message: confirm.html?o=<order number>.
+     The customer's answer goes to the rider as a normal WhatsApp message. Nothing is saved here. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Royal Welcome - Parcel confirm karein</title>
+<meta name="description" content="Apna parcel confirm karein aur rider ko location bhejein"><meta property="og:title" content="Royal Welcome - Parcel confirm karein"><meta name="robots" content="noindex"><meta name="theme-color" content="#F25500"><link rel="icon" href="icon-rider-192.png">
+<style>*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:#2E1710;font:16px/1.5 system-ui,sans-serif;background:linear-gradient(160deg,#FF8A00,#F25500 45%,#C40000);display:flex;align-items:center;justify-content:center;padding:20px}
+main{background:#fff;border-radius:24px;border-top:4px solid #FFC21A;padding:24px 20px;width:100%;max-width:400px;text-align:center;box-shadow:0 20px 50px rgba(100,20,0,.35)}
+img{width:84px;height:84px;border-radius:20px}h1{font-size:21px;line-height:1.3;margin:12px 0 4px}p{margin:0 0 16px;color:#806A5F}
+.b{display:block;width:100%;border:0;border-radius:14px;padding:15px;margin-top:10px;font:700 16px system-ui,sans-serif;text-decoration:none;cursor:pointer;color:#fff;background:linear-gradient(135deg,#F06400,#D43400)}
+.b.g{background:linear-gradient(135deg,#1FA855,#0F7A40)}.b.s{background:#fff;color:#C23A00;border:1px solid #F7C3A1}.b:disabled{opacity:.6}
+#st{margin:14px 0 0;color:#2E1710;font-size:15px}small{display:block;margin-top:16px;color:#806A5F}</style></head><body>
+<main><img src="logo.png" alt="Royal Welcome"><h1 id="h">Aapka parcel aa raha hai</h1><p>Neeche button dabayein, phir WhatsApp mein Send kar dein.</p>
+<button class="b" id="loc">Confirm karein aur location bhejein</button>
+<a class="b s" id="ok">Sirf confirm karein</a>
+<div id="st" role="status" hidden></div><a class="b g" id="go" hidden>WhatsApp par bhejein</a>
+<small>Location sirf rider ko jati hai, taake parcel asani se pohanch jaye.</small></main>
+<script>
+const RIDER='923228840467',$=i=>document.getElementById(i),no=(new URLSearchParams(location.search).get('o')||'').replace(/\D/g,'').slice(0,10);
+const wa=t=>'https://wa.me/'+RIDER+'?text='+encodeURIComponent(t),yes='Assalam o Alaikum, main apna parcel'+(no?' *#'+no+'*':'')+' confirm karta/karti hoon. Main parcel receive kar loon ga/gi.';
+if(no)$('h').textContent='Aapka parcel #'+no+' aa raha hai';
+$('ok').href=wa(yes);
+const say=t=>{$('st').textContent=t;$('st').hidden=false};
+$('loc').onclick=()=>{
+ const fail=()=>{$('loc').disabled=false;say('Location nahi mil saki. Phone ki location on karke dobara dabayein, ya "Sirf confirm karein" dabayein aur WhatsApp mein 📎 > Location se bhej dein.')};
+ if(!navigator.geolocation)return fail();
+ $('go').hidden=true;$('loc').disabled=true;say('Location li ja rahi hai. Agar phone ijazat mange to Allow dabayein.');
+ navigator.geolocation.getCurrentPosition(p=>{const u=wa(yes+'\n\nMeri location:\nhttps://maps.google.com/?q='+p.coords.latitude.toFixed(6)+','+p.coords.longitude.toFixed(6));
+  $('loc').disabled=false;$('go').href=u;$('go').hidden=false;say('Location mil gayi. Ab WhatsApp mein Send dabayein.');location.href=u},fail,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})};
+</script></body></html>
