@@ -54,8 +54,10 @@ function partyReport_(b) {
   return { kind: 'khata', party: party, from: from, to: to, open: open, close: rows.length ? rows[rows.length - 1].bal : open,
     sale: rows.reduce((s, e) => s + e.dr, 0), paid: rows.reduce((s, e) => s + e.cr, 0), hasOld: old.length > 0, rows: rows };
 }
-// Old khata tab copied from ROYAL STOCK: "K-<party>", columns Date | Detail | Debit (Sale) | Credit (Paid) | Balance
+// Old khata tab copied from ROYAL STOCK: "K-<party>", columns Date | Detail | Debit (Sale) | Credit (Paid) | Balance | App ref
+// Lines with an "App ref" are written by VendorTabs.gs from the app's own entries. The old khata is only the lines above the first of them.
 function oldTab_(ss, party) {
   const s = ss.getSheets().filter(x => norm_(x.getName()) === norm_('K-' + party))[0], l = s ? s.getLastRow() : 0;
-  return l > 1 ? s.getRange(2, 1, l - 1, 5).getValues().filter(x => String(x[1] || '').trim() || +x[2] || +x[3]) : [];
+  const all = l > 1 ? s.getRange(2, 1, l - 1, 6).getValues() : [], cut = all.findIndex(x => String(x[5]).trim());
+  return (cut < 0 ? all : all.slice(0, cut)).filter(x => String(x[1] || '').trim() || +x[2] || +x[3]);
 }
