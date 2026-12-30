@@ -110,7 +110,8 @@ function mrReturn_(o) {
   return { title: 'Return products', kpis: [['Parcels', r.parcels.length], ['Return qty', T[0]], ['Usable', T[1]], ['Damaged', T[2]], ['Missing', T[3]]],
     tables: [{ title: 'Product wise', head: ['Product', 'Qty', 'Usable', 'Damaged', 'Missing'], num: [1, 2, 3, 4], rows: P, foot: ['Total'].concat(T) },
       { title: 'Date wise', head: ['Date', 'Order no', 'Product', 'Qty', 'Usable', 'Damaged', 'Missing'], num: [3, 4, 5, 6], rows: a, foot: ['', '', 'Total'].concat(T) }],
-    notes: ['Date is the day the parcel was unpacked (scan approved). Qty = usable + damaged + missing.'].concat(r.off.length ? ['Written off in these dates, not counted here: ' + r.off.map(n => '#' + n).join(', ')] : []) };
+    notes: ['Date is the day the parcel was unpacked (scan approved). Qty = usable + damaged + missing.'].concat(r.off.length ? ['Written off in these dates, not counted here: ' + r.off.map(n => '#' + n).join(', ')] : [])
+      .concat((r.old || []).length ? ['Unpacked earlier and stock not added, not counted here: ' + r.old.map(n => '#' + n).join(', ')] : []) };
 }
 
 /* ---------- cash flow: every payment in and out ---------- */

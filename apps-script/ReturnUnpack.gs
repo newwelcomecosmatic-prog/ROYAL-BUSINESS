@@ -1,6 +1,6 @@
 /* ================= UNPACKED RETURNS: LIST, 20-DAY REMINDER AND DATE-WISE REPORT =================
  * Copy of the Apps Script file "ReturnUnpack.gs" (new file in the Apps Script project). It only reads the sheet, except
- * unCancel_ / unDone_ (status of a scanned Unbooked parcel, and of an approved one) and unSheet_ (the "UNPACKED" column of the Data tab).
+ * unCancel_ / unDone_ (status of a scanned Unbooked parcel, and of an approved one), unSheet_ (the "UNPACKED" column of the Data tab) and unpackOld_ / unpackUndo_ (lines in ReturnLog).
  *
  * A returned parcel is "unpacked" when its scan (Return app) is approved by the manager, or when the manager presses
  * "Received in warehouse". Written-off parcels are closed: they are neither unpacked nor pending.
@@ -13,8 +13,12 @@
  * day (their goods never travelled). An "Unbooked" parcel that is scanned as a return becomes "Cancelled" (unCancel_).
  * When the manager approves a scan, an order that is still open (Booked, Self, Pending ...) becomes "Cancelled" too (unDone_).
  *
+ * Parcels unpacked before this system was used: the manager marks them "UNPACKED (stock not added)" (unpackOld_, a line in
+ * ReturnLog). They count as unpacked everywhere, Moves (stock) is never touched, and they cannot be scanned any more.
+ *
  * Wiring in CORE.gs (small edits):
  *   1. next to "A.trackExtra = ...":  A.retUnpack = () => retUnpack_(); A.unReport = () => unReport_(b);
+ *      A.unpackOld = () => unpackOld_(b); A.unpackUndo = () => unpackUndo_(b);      (manager PIN only, not in READS)
  *   2. ALLOW.track: add 'retUnpack'      (unReport is for the manager PIN only)
  *   3. READS: add 'retUnpack', 'unReport'. Do NOT add them to CACHED.
  *   4. FINAL and RETURNED: cancel+ed -> cancel(l*ed)?   so that "CANCEL" counts as cancelled (same in custStats_, Track.gs,
@@ -32,7 +36,7 @@ const UN_DAYS = 20, UNBOOKED = /^un-?booked$/i, CANCELLED = /^(cancel(l*ed)?|can
 const unAge_ = (d, today) => Math.round((Date.parse(today) - Date.parse(d)) / 864e5);   // both 'yyyy-MM-dd'
 
 // One pass over ReturnScans, ReturnLog and Moves.
-//   un[no] = { at, by, u, d, m, items: [{ p, sent, u, d, m, shop }] }   unpacked parcels
+//   un[no] = { at, by, u, d, m, items: [{ p, sent, u, d, m, shop }] }   unpacked parcels (o: 1 = marked by unpackOld_, no items)
 //   wait[no] = scanned, waiting for the manager    off[no] = date written off / never received    can[no] = can be scanned
 function unState_() {
   const un = {}, wait = {}, off = {}, out = {}, inn = {}, old = {}, can = {};
@@ -54,7 +58,8 @@ function unState_() {
     if (/^RECEIVED/.test(t) && !un[no]) {   // manager's "Received in warehouse": what did not come back counts as missing
       const o = un[no] = { at: fd(r[0]), by: String(r[3] || 'Manager'), u: 0, d: 0, m: 0, items: [] }, got = inn[no] || {};
       Object.keys(out[no] || {}).forEach(k => { const s = out[no][k], g = got[k] || 0; add(o, { p: s.p, sent: s.q, u: g, d: 0, m: Math.max(s.q - g, 0), shop: false }); });
-    } else if (/^WRITTEN OFF|NEVER RECEIVED/.test(t)) off[no] = fd(r[0]);
+    } else if (/^UNPACKED/.test(t)) { if (!un[no]) un[no] = { at: fd(r[0]), by: String(r[3] || 'Manager'), u: 0, d: 0, m: 0, items: [], o: 1 }; }
+    else if (/^WRITTEN OFF|NEVER RECEIVED/.test(t)) off[no] = fd(r[0]);
   });
   Object.keys(out).forEach(no => { if (!old[no]) can[no] = 1; });
   return { un: un, wait: wait, off: off, can: can };
@@ -62,7 +67,7 @@ function unState_() {
 // adds to a returned row (it has x.no and the return date x.rd): x.un = unpacked, x.wt = scan waits for approval, x.od = days not unpacked,
 // x.wo = written off
 function unMark_(x, s, today) {
-  const u = s.un[x.no]; if (u) { x.un = { at: u.at, by: u.by, u: u.u, d: u.d, m: u.m }; return x; }
+  const u = s.un[x.no]; if (u) { x.un = { at: u.at, by: u.by, u: u.u, d: u.d, m: u.m }; if (u.o) x.un.o = 1; return x; }
   if (s.off[x.no]) { x.wo = s.off[x.no]; return x; }
   if (s.wait[x.no]) x.wt = 1;
   const n = unAge_(x.rd, today); if (n >= UN_DAYS && (s.can[x.no] || x.wt)) x.od = n;
@@ -104,16 +109,46 @@ function unFilter_(s, c) {   // the filter on the Data tab ends one column befor
 // PostEx status with "return" in it: PostEx turns that one into Returned, and the returns list and reports need it.
 function unDone_(scan) {
   return locked_(() => {
-    const r = rows_(RS, 15).find(x => x[0] === scan && x[10] === 'APPROVED'); if (!r) return 0;
-    const i = rows_(DATA, 7).findIndex(x => +x[0] === +r[2]); if (i < 0) return 0;
-    const c = sh_(DATA).getRange(i + 2, 7), st = String(c.getValue()).trim(); if (FINAL.test(st) || /return/i.test(st)) return 0;
-    c.setValue('Cancelled'); sh_(DATA).getRange(i + 2, 9).setValue(new Date());
-    return 1;
+    const r = rows_(RS, 15).find(x => x[0] === scan && x[10] === 'APPROVED'); return r ? unClose_(+r[2]) : 0;
+  });
+}
+function unClose_(no) {   // call inside locked_
+  const i = rows_(DATA, 7).findIndex(x => +x[0] === no); if (i < 0) return 0;
+  const c = sh_(DATA).getRange(i + 2, 7), st = String(c.getValue()).trim(); if (FINAL.test(st) || /return/i.test(st)) return 0;
+  c.setValue('Cancelled'); sh_(DATA).getRange(i + 2, 9).setValue(new Date());
+  return 1;
+}
+
+// Manager app: parcels that were unpacked before (their products are in the stock count already). b.orders = order or tracking numbers.
+// b.check = only look: returns what would be marked. Else one ReturnLog line per parcel. Stock (Moves) is not touched.
+function unpackOld_(b) {
+  const list = (Array.isArray(b.orders) ? b.orders : []).map(x => dig_(x)).filter(x => x); if (!list.length) throw new Error('Enter an order number');
+  return locked_(() => {
+    const v = rows_(DATA, 20).filter(x => x[0]), s = unState_(), ok = [], skipped = [], seen = {};
+    list.forEach(c => {
+      const x = v.find(r => dig_(r[0]) === c) || v.find(r => dig_(r[7]) === c); if (!x) { skipped.push(c + ': order not found'); return; }
+      const no = +x[0], st = String(x[6]).trim(); if (seen[no]) return; seen[no] = 1;
+      const why = s.un[no] ? 'already unpacked' : s.wait[no] ? 'scanned, waiting for your approval. Reject that scan first' : s.off[no] ? 'already written off' : /^delivered$/i.test(st) ? 'its status is Delivered' : '';
+      if (why) skipped.push('#' + no + ': ' + why); else ok.push({ no: no, name: x[2], city: x[4], status: st });
+    });
+    if (!b.check && ok.length) {
+      const now = new Date(), l = sh_(RL);
+      l.getRange(l.getLastRow() + 1, 1, ok.length, 5).setValues(ok.map(o => [now, o.no, 'UNPACKED (stock not added)', 'Manager', 'Unpacked earlier. Status was ' + (o.status || 'empty')]));
+      ok.forEach(o => unClose_(o.no));
+    }
+    return { ok: ok, skipped: skipped };
+  });
+}
+function unpackUndo_(b) {   // marked by mistake: takes only that ReturnLog line away, so the parcel can be scanned again
+  return locked_(() => {
+    const v = rows_(RL, 5); let n = 0;
+    for (let i = v.length - 1; i >= 0; i--) if (+v[i][1] === +b.no && /^UNPACKED/.test(String(v[i][2]))) { sh_(RL).deleteRow(i + 2); n++; }
+    if (!n) throw new Error('Order ' + b.no + ' is not in this list'); return { ok: 1 };
   });
 }
 function unAfter_(b) {   // the approval is already saved: a problem here must not show as a failed save, the 15-minute run tries again
   if (b.a === 'retApprove') try { unDone_(b.scan); } catch (e) { Logger.log('Status after approval: ' + e.message); }
-  if (b.a === 'retApprove' || b.a === 'returnReceive') try { unSheet_(); } catch (e) { Logger.log('Unpacked column: ' + e.message); }
+  if (b.a === 'retApprove' || b.a === 'returnReceive' || (b.a === 'unpackOld' && !b.check) || b.a === 'unpackUndo') try { unSheet_(); } catch (e) { Logger.log('Unpacked column: ' + e.message); }
 }
 
 function retUnpack_() {   // Return app: parcels not unpacked for UN_DAYS days and cancelled orders (oldest first), and the last 100 unpacked parcels
@@ -126,14 +161,15 @@ function retUnpack_() {   // Return app: parcels not unpacked for UN_DAYS days a
     .sort((a, b) => b.od - a.od);
   const un = Object.keys(s.un).map(no => { const u = s.un[no], x = data[no] || []; return { no: +no, name: x[2] || '', city: x[4] || '', status: String(x[6] || '').trim(), at: u.at, by: u.by, u: u.u, d: u.d, m: u.m }; })
     .sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : b.no - a.no);
-  return { today: today, days: UN_DAYS, pend: pend, un: un.slice(0, 100), total: un.length };
+  un.forEach(x => { if (s.un[x.no].o) x.o = 1; });
+  return { today: today, days: UN_DAYS, pend: pend, un: un.slice(0, 100), total: un.length, old: un.filter(x => x.o).slice(0, 200) };
 }
 
 function unReport_(b) {   // Manager app: parcels unpacked from..to (by approval date), parcel-wise and product-wise
   const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')), from = ok(b.from) ? b.from : '0000', to = ok(b.to) ? b.to : '9999', inR = d => d >= from && d <= to;
   const s = unState_(), data = {}, pr = {}, tot = { sent: 0, u: 0, d: 0, m: 0 };
   rows_(DATA, 20).forEach(x => { if (x[0]) data[+x[0]] = x; });
-  const parcels = Object.keys(s.un).filter(no => inR(s.un[no].at)).map(no => {
+  const parcels = Object.keys(s.un).filter(no => !s.un[no].o && inR(s.un[no].at)).map(no => {
     const u = s.un[no], x = data[no] || [];
     u.items.forEach(i => {
       const k = norm_(i.p) + (i.shop ? '|S' : ''), o = pr[k] = pr[k] || { p: i.p, shop: i.shop, parcels: 0, sent: 0, u: 0, d: 0, m: 0 };
@@ -142,6 +178,7 @@ function unReport_(b) {   // Manager app: parcels unpacked from..to (by approval
     return { no: +no, name: x[2] || '', city: x[4] || '', at: u.at, by: u.by, u: u.u, d: u.d, m: u.m, items: u.items };
   }).sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : b.no - a.no);
   return { from: b.from || '', to: b.to || '', parcels: parcels, products: Object.keys(pr).map(k => pr[k]).sort((a, b) => b.sent - a.sent || (a.p < b.p ? -1 : 1)), tot: tot,
+    old: Object.keys(s.un).filter(no => s.un[no].o && inR(s.un[no].at)).map(Number),   // marked by unpackOld_: usable / damaged is not known
     off: Object.keys(s.off).filter(no => !s.un[no] && inR(s.off[no])).map(Number) };
 }
 
