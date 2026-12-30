@@ -59,6 +59,7 @@ html.emb [onclick="logout()"]{display:none!important}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{border:1px solid var(--bd);background:#FAF8FF;color:var(--tx);border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer}.chips button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
 .oen{background:#FFF6EA;border:1px solid #F4DDBD;color:#7a4a08;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}.oed{color:var(--pr);font-weight:700}.seg button:disabled{cursor:not-allowed}
 .eb{white-space:nowrap}
+@media(max-width:640px){.mrr{flex-wrap:wrap}.mrr>div{flex:1 1 40%}#mrnb,#mrsb{flex-basis:100%}}.mrr>[hidden]{display:none}
 #p-fill .g>*{min-width:0}.fsg{flex-wrap:wrap}.fsg button{flex:1 1 30%;font-size:13px;padding:8px 6px}
 </style><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script></head><body>
 <div id="lg" class="c"><h2>Royal Business</h2><label>PIN</label><input id="pin" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter')login()">
@@ -168,11 +169,14 @@ html.emb [onclick="logout()"]{display:none!important}
 <div class="r"><button class="b" onclick="unRep('parcels')">Unpacked parcels</button><button class="b" onclick="unRep('products')">Return products</button></div><p class="mu" style="margin-bottom:0">Dates are the day the manager approved the scan. Shows usable, damaged and missing.</p><div id="urb" class="sc"></div></div><div class="c"><h2>Returned parcels waiting to come back</h2>
 <p class="mu">When a parcel is returned, stock is <b>not</b> added. The parcel reaches the warehouse about 10 to 15 days later. When it arrives, tap <b>Received in warehouse</b> (change the quantity if only some items came back). If it is lost or damaged, tap <b>Write off</b>.</p>
 <div class="r"><div><input id="rtq" placeholder="Find by order no or name" oninput="renderReturns()"></div><div><button class="b s" style="margin:0" onclick="loadReturns()">&#8635; Refresh</button></div></div><div id="rts" class="mu" style="margin-top:8px"></div></div><div id="rtl"></div><div id="lgc"></div></div>
-<div class="pg" id="p-rep"><div class="c" style="max-width:520px"><h2>Excel download</h2><div class="r"><div><label>From</label><input id="f" type="date"></div><div><label>To</label><input id="e" type="date"></div></div>
+<div class="pg" id="p-rep"><div class="c"><h2>Reports</h2><div class="chips" id="mrt"></div><div class="r mrr" style="margin-top:6px"><div id="mrnb"><label id="mrnl">Party</label><input id="mrn" placeholder="All"></div><div id="mrsb" hidden><label id="mrsl">Status</label><select id="mrs"></select></div><div><label>From</label><input id="mrf" type="date"></div><div><label>To</label><input id="mre" type="date"></div></div>
+<div class="chips"><button onclick="MR.days('today')">Today</button><button onclick="MR.days('month')">This month</button><button onclick="MR.days('last')">Last month</button><button onclick="MR.days('')">All dates</button></div>
+<div class="r"><button class="b" id="mrv" onclick="MR.run(0)">Show report</button><button class="b s" id="mrp" onclick="MR.run(1)">Download PDF</button></div><p class="mu" id="mrh" style="margin-bottom:0"></p></div><div id="mro"></div>
+<div class="c" style="max-width:520px"><h2>Excel download</h2><div class="r"><div><label>From</label><input id="f" type="date"></div><div><label>To</label><input id="e" type="date"></div></div>
 <button class="b" id="dl" onclick="dl()">Download Excel</button><p class="mu">Sheet1 (with TOTAL QTY, status, tracking) and All Orders Data (with TOTAL UNITS; a deal counts as the sum of its products).</p></div></div>
 <div id="oe" hidden onclick="if(event.target===this)oeClose()"><div class="c" id="oeb"></div></div>
 </main></div>
-<script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script><script src="slips.js"></script><script src="filling.js"></script>
+<script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script><script src="slips.js"></script><script src="filling.js"></script><script src="reports.js"></script>
 <script>
 window.RWLoad=window.RWLoad||{start(){},end(){}};if(!RWLoad.snapGet)Object.assign(RWLoad,{snapGet:()=>null,snapSet(){},snapClear(){}}); // works even if an old loader.js is cached
 let pin='',pr={},dv='POSTEX',dvMan=0,ords=[];const $=i=>document.getElementById(i);
@@ -192,7 +196,7 @@ function freshState(s,o){kpi(s.kpi);$('pl').innerHTML=s.products.map(p=>{pr[p.n.
  if($('no').value===String(o.next))$('no').value=s.next;if($('tk').value===String(o.taker))$('tk').value=s.taker;if($('dc').value===String(o.dc))$('dc').value=s.dc}
 function logout(){try{sessionStorage.removeItem('pin')}catch(e){}RWLoad.snapClear();location.reload()}
 function nav(p){window.CUR=p;PG.forEach(x=>{$('p-'+x[0]).classList.toggle('on',x[0]===p);$('n-'+x[0]).classList.toggle('on',x[0]===p)});
- if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash'){loadCash();loadAdv()}if(p==='batch')loadBatches();if(p==='returns')loadReturns();if(p==='fill')loadFill()}
+ if(p==='orders')loadOrders();if(p==='rider'){loadRider();loadRiderAcct();loadRc()}if(p==='stock')loadStock();if(p==='party'){loadBals('party');loadPend()}if(p==='vendor')loadBals('vendor');if(p==='cash'){loadCash();loadAdv()}if(p==='batch')loadBatches();if(p==='returns')loadReturns();if(p==='fill')loadFill();if(p==='rep')MR.open()}
 function init(s){$('lg').hidden=true;$('ap').hidden=false;$('nv').innerHTML=PG.map(x=>'<button id="n-'+x[0]+'" onclick="nav(\''+x[0]+'\')">'+x[1]+'</button>').join('');
  $('pl').innerHTML=s.products.map(p=>{pr[p.n.toUpperCase()]=p.p;return '<option value="'+esc(p.n)+'">'}).join('');
  $('d').value=s.today;$('f').value=s.today.slice(0,8)+'01';$('e').value=s.today;$('no').value=s.next;$('tk').value=s.taker;$('dc').value=s.dc;
