@@ -119,7 +119,7 @@ main{padding-bottom:110px}
 <div id="dm" class="ov" hidden onclick="if(event.target===this)this.hidden=true"><div class="c" id="dmb"></div></div>
 <script>document.write('<script src="config.js?v='+Date.now()+'"><\/script>')</script>
 <script>
-const RIDER_PHONE='03228840467',WA='https://wa.me/923096302212',SITE='https://royalwelcome.store/',TRK='https://postextracking.com.pk/';
+const RIDER_PHONES=['03228840467','03144264595'],WA='https://wa.me/923096302212',SITE='https://royalwelcome.store/',TRK='https://postextracking.com.pk/';
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');const $=i=>document.getElementById(i);const money=n=>Number(n||0).toLocaleString('en-US');
 let dOpen=0,user='',pin='',L=null,HLS={},cur='s',sres=[],searched=false,hlNo=0,idx={},sel=0,curList=[],curTitle='',curSub='',stSel='',BY={l:null,t:null,x:null};
 const wide=()=>window.matchMedia('(min-width:1000px)').matches,SNAP=()=>'trk_'+user.toLowerCase();
@@ -149,7 +149,7 @@ function msg(x){const st=String(x.status||'').trim(),L='━━━━━━━━
  end='\n\n'+L+'\nKisi bhi sawal ke liye WhatsApp karein:\n'+WA+'\nHamari website: '+SITE+'\n\n_Royal Welcome par shopping karne ka shukriya!_',ord='*#'+x.no+'*',pay='\n\nMeherbani kar ke parcel receive karte waqt payment tayyar rakhein.';
  if(/^delivered$/i.test(st))return top+'Aapka order '+ord+' deliver ho chuka hai.\nHumein umeed hai aapko products pasand aayein ge!\n\n'+detail(x)+end;
  if(/^(returned|cancel+ed|cancal)$/i.test(st))return top+'Aapka order '+ord+' wapis (return) ho gaya hai.\nAgar dobara mangwana ho to humein WhatsApp kar dein.\n\n'+detail(x)+end;
- if(x.delivery==='RIDER')return top+'Aapka order '+ord+' process mein hai.\nAapko *48 ghanton* ke andar parcel mil jayega.\nRider ka number: '+RIDER_PHONE+'\n\n'+detail(x)+pay+end;
+ if(x.delivery==='RIDER')return top+'Aapka order '+ord+' process mein hai.\nAapko *48 ghanton* ke andar parcel mil jayega.\nRider ka number:\n'+RIDER_PHONES.join('\n')+'\n\n'+detail(x)+pay+end;
  if(!x.tracking)return top+'Aapka order '+ord+' process mein hai.\nParcel jald rawana kar diya jayega.\n\n'+detail(x)+end;
  return top+'Aapka order '+ord+' rawana ho chuka hai.\nStatus: *'+(st||'Booked')+'*\nTracking ID: *'+x.tracking+'*\nParcel yahan track karein (Tracking ID copy kar ke paste karein):\n'+TRK+'\n\n'+detail(x)+pay+end}
 const PXI={wh:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-8h10v8M7 17h10"/>',bx:'<path d="M4 8h16v12H4zM4 8l2-4h12l2 4M10 12h4"/>',tr:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',ok:'<path d="M5 12l5 5L20 7"/>',bad:'<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',go:'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'};
