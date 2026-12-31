@@ -89,10 +89,10 @@ function open_(x){cur=x;pend='';$('dt').hidden=false;let h=head(x);const hasDc=x
 function closeD(){waOpen=false;$('dt').hidden=true;if(scanMode)resume()}
 async function pick(){const x=cur;if($('dcv').value===''){alert('Enter your D.C for this parcel.');return}try{const r=await api('riderSet',{orders:[x.no],status:'Out for Delivery',dc:$('dcv').value});if(!r.done){alert(r.skipped.join(', '));return}sess++;picked(x);await load()}catch(e){alert(e.message)}}
 /* ---------- WhatsApp message to the customer on pickup (free: opens WhatsApp with the text ready, rider presses Send) ---------- */
-const RIDER_PHONE='03228840467',COMPLAIN='03104290990',SITE='www.royalwelcome.store';
+const RIDER_PHONES=['03228840467','03144264595'],COMPLAIN='03104290990',SITE='www.royalwelcome.store';
 function waNum(p){let d=(String(p||'').match(/\+?\d[\d\s-]{8,}/)||[''])[0].replace(/\D/g,'').replace(/^00/,'');if(d[0]==='0')d='92'+d.slice(1);else if(d.length===10&&d[0]==='3')d='92'+d;return /^923\d{9}$/.test(d)?d:''}
 function pickMsg(x){const it=String(x.items||'').split(',').map(s=>s.trim()).filter(Boolean);
- return 'Assalam o Alaikum *'+x.name+'*,\n\nMain Royal Welcome ka rider hoon. Aapka parcel *#'+x.no+'* mere paas hai aur main delivery ke liye nikal chuka hoon.\n\nMera number: '+RIDER_PHONE+'\n\nPlease apni location send kar dein.\n\nFor any complain:\n'+COMPLAIN+'\n\nWebsite:\n'+SITE+'\n\n*Order Detail*\n'+(it.length?it.map(s=>'- '+s).join('\n')+'\n':'')+'\n*Total COD: Rs '+money(x.cod)+'*'}
+ return 'Assalam o Alaikum *'+x.name+'*,\n\nMain Royal Welcome ka rider hoon. Aapka parcel *#'+x.no+'* mere paas hai aur main delivery ke liye nikal chuka hoon.\n\nMera number:\n'+RIDER_PHONES.join('\n')+'\n\nPlease apni location send kar dein.\n\nFor any complain:\n'+COMPLAIN+'\n\nWebsite:\n'+SITE+'\n\n*Order Detail*\n'+(it.length?it.map(s=>'- '+s).join('\n')+'\n':'')+'\n*Total COD: Rs '+money(x.cod)+'*'}
 const waUrl=x=>{const n=waNum(x.phone);return n?'https://wa.me/'+n+'?text='+encodeURIComponent(pickMsg(x)):''};
 let waOpen=false;
 function picked(x){const u=waUrl(x);waOpen=false;$('dc').innerHTML='<div class="r" style="justify-content:space-between"><h2>#'+x.no+' picked up</h2><span style="flex:none">'+badge('Out for Delivery')+'</span></div><div><b>'+esc(x.name)+'</b><br><span class="mu">'+esc(x.phone)+' &middot; COD '+money(x.cod)+'</span></div>'+
