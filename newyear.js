@@ -1,6 +1,6 @@
 // New Year greeting with fireworks, shared by all apps. Pure canvas, no library.
 // Shows by itself only on 1 January 2027, Pakistan time, each time an app is opened.
-// Any tap closes it. Any other day this file does nothing.
+// Any tap closes it. The app header also says Happy New Year that day. Any other day this file does nothing.
 (function(){
   var DAY='2027-01-01',YEAR='2027',LEN=8000;
   var COL=['255,207,92','255,106,136','94,226,208','150,170,255','255,150,70','255,255,255'];
@@ -85,11 +85,24 @@
     else requestAnimationFrame(frame);
   }
 
+  // Small "Happy New Year 2027" line under the app name in the header. Removed by itself when the day ends.
+  function header(){
+    var b=document.querySelector('header .tt b,.top .tt b,header .brand b,header .hd b,header>b')||document.querySelector('#lg .card h1');
+    if(!b||b.querySelector('.rwNYh'))return;
+    var light=!!b.closest('.brand,#lg'),e=document.createElement('span');e.className='rwNYh';e.textContent='Happy New Year '+YEAR;
+    e.style.cssText='display:block;margin-top:3px;font-size:12.5px;line-height:1.25;font-weight:700;letter-spacing:0;white-space:nowrap;color:'+(light?'#B3261E':'#FFF6D0;text-shadow:0 1px 3px rgba(40,0,0,.45)');
+    b.appendChild(e);
+    var sm=b.closest('.brand')&&b.parentNode.querySelector('small');if(sm)sm.style.display='none'; // no room for a third line there
+    var i=setInterval(function(){if(today()!==DAY){e.remove();if(sm)sm.style.display='';clearInterval(i)}},30000);
+  }
+
   window.RWNewYear={play:play,today:today};
   // Inside the Hub the apps are frames: only the Hub itself shows the greeting, so it never shows twice.
   // A plain page reload in the same open app does not repeat it.
   function auto(){
-    if(window.RWNY_DEMO||window.top!==window||today()!==DAY)return;
+    if(window.RWNY_DEMO||today()!==DAY)return;
+    header();
+    if(window.top!==window)return;
     var k='rw_ny_'+location.pathname;
     try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
     play();
