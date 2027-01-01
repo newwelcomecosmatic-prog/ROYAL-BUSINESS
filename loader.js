@@ -49,3 +49,6 @@
     };
   }
 })();
+
+// New Year greeting (1 January 2027 only, see newyear.js). Loaded without blocking the app.
+if(window.top===window){var nyS=document.createElement('script');nyS.src='newyear.js';nyS.async=true;document.head.appendChild(nyS)}
